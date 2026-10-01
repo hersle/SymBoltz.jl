@@ -222,7 +222,7 @@ function spectrum_cmb(ΘlAs::AbstractMatrix, ΘlBs::AbstractMatrix, P0s::Abstrac
 
     @tasks for il in eachindex(ls)
         # TODO: skip kτ0 ≲ l?
-        @set scheduler = thread ? :dynamic : :static
+        @set scheduler = thread ? :dynamic : :serial
         @local dCl_dks = zeros(eltype(ΘlAs), length(ks)) # local task workspace
         ΘlA = @view ΘlAs[:, il]
         ΘlB = @view ΘlBs[:, il]
