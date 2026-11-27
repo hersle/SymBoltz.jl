@@ -687,8 +687,9 @@ end
     # Without l-interpolation
     ls = range(2, 2500; length = 200)
     jl = SphericalBesselCache(ls)
-    DlsTT = spectrum_cmb(:TT, prob, jl; normalization = :Dl)
-    DlsEE = spectrum_cmb(:EE, prob, jl; normalization = :Dl)
+    sol = solve(prob, SymBoltz.default_kgrid(cmb = [:TT, :EE]))
+    DlsTT = spectrum_cmb(:TT, sol, jl; normalization = :Dl)
+    DlsEE = spectrum_cmb(:EE, sol, jl; normalization = :Dl)
     @test all(isfinite.(DlsTT))
     @test all(isfinite.(DlsEE))
 
@@ -697,15 +698,20 @@ end
     jl_cubic = SphericalBesselCache(range(2, 2500; length = 60))
     jl_cheb = SphericalBesselCache(ChebyshevInterpolator(2, 2500, 60))
     jl_chebint = SphericalBesselCache(ChebyshevIntegerInterpolator(2, 2500, 60))
-    Dls_cubic = spectrum_cmb(:TT, prob, jl_cubic, ls; normalization = :Dl)
-    Dls_cheb = spectrum_cmb(:TT, prob, jl_cheb, ls; normalization = :Dl)
-    Dls_chebint = spectrum_cmb(:TT, prob, jl_chebint, ls; normalization = :Dl)
+    Dls_cubic = spectrum_cmb(:TT, sol, jl_cubic, ls; normalization = :Dl)
+    Dls_cheb = spectrum_cmb(:TT, sol, jl_cheb, ls; normalization = :Dl)
+    Dls_chebint = spectrum_cmb(:TT, sol, jl_chebint, ls; normalization = :Dl)
     @test isapprox(Dls_cubic, Dls; rtol = 1e-1)
     @test isapprox(Dls_cheb, Dls; rtol = 1e-4)
     @test isapprox(Dls_chebint, Dls; rtol = 1e-4)
 
     # Error with bad input
-    @test_throws "outside the l-range" spectrum_cmb(:TT, prob, jl, 1:3000; normalization = :Dl)
+    @test_throws "outside the l-range" spectrum_cmb(:TT, sol, jl, 1:3000; normalization = :Dl)
+    @test_throws "no perturbations" spectrum_cmb(:TT, solve(prob), jl)
+
+    # Problem methods solve with default (same) grid and forward to solution methods
+    @test spectrum_cmb(:TT, prob, jl_cubic, ls; normalization = :Dl) ≈ Dls_cubic
+    @test spectrum_cmb(:TT, prob, jl; kinterp = SymBoltz.default_kgrid(cmb = :TT), ptreltol = 1e-5, thread = false) ≈ spectrum_cmb(:TT, sol, jl)
 end
 
 @testset "Toggle threading" begin
@@ -801,6 +807,8 @@ end
     @test size(spectrum_matter(sol,  ks, τs)) == (2, 4)
     @test size(spectrum_matter(prob, ks)) == (4,) # omit modes and τ; should use :m and τ0
     @test size(spectrum_matter(sol,  ks)) == (4,)
+    @test spectrum_matter(prob, ks, 3.0) ≈ spectrum_matter(sol, ks, 3.0) # problem methods forward to solution methods
+    @test spectrum_matter(:c, prob, ks; ks = [1e-2; ks; 1e3], ptreltol = 1e-6) ≈ spectrum_matter(:c, sol, ks) rtol = 1e-2 # override grid and tolerance
 end
 
 @testset "Matter power spectrum converged to 0.1%" begin
