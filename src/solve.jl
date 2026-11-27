@@ -799,8 +799,16 @@ function interpolate_modes!(out, sol::CosmologySolution, kinterp::AbstractInterp
     W = interpolation_matrix(kinterp, ks; thread)
     iks = findall(j -> any(!iszero, @view(W[:, j])), axes(W, 2)) # evaluate only modes that contribute (e.g. only neighbors with linear interpolation)
     vs = similar(out, length(is), length(ts), length(iks))
-    for j in eachindex(iks) # serial, since the modes share an observed function cache that is not thread-safe
-        vs[:, :, j] .= stack(sol.pts[iks[j]](ts; idxs = is).u) # stack .u, since broadcasting from the DiffEqArray recomputes its size on every element access
+    getis = getsym(sol.pts[1], is) # build the observed function once before threading, since sol(ts; idxs) looks it up in a cache that is not thread-safe
+    @tasks for j in eachindex(iks)
+        @set scheduler = thread ? :dynamic : :serial
+        @local u = similar(sol.pts[1].u[1]) # one state buffer per task
+        pt = sol.pts[iks[j]]
+        p = parameter_values(pt)
+        for it in eachindex(ts)
+            pt(u, ts[it]) # interpolate only the states, in-place
+            vs[:, it, j] .= getis(SciMLBase.ProblemState(; u, p, t = ts[it]))
+        end
     end
     outflat = reshape(out, :, length(ks)) # flatten (i, t) into rows
     vsflat = reshape(vs, :, length(iks))
