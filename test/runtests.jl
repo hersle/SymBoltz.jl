@@ -134,7 +134,27 @@ end
     ks = range(extrema(ks)..., length=500)
     τs = range(extrema(sol[M.τ])..., length=500)
     is = [M.g.a, M.G.ρ, M.g.Φ, M.g.Ψ]
-    @test sol(is, τs, ks; smart = true) == sol(is, τs, ks; smart = false)
+    @test sol(is, τs, ks) == sol(is, τs, ks; thread = false)
+    k = √(sol.ks[10] * sol.ks[11]) # halfway between two modes in ln(k)
+    @test sol(is, τs, k) ≈ (sol(is, τs, sol.ks[10]) + sol(is, τs, sol.ks[11])) / 2 # linear interpolation in ln(k) by default
+    @test solve(prob, 1.0)(is, τs, 1.0) ≈ solve(prob, [1.0, 2.0])(is, τs, 1.0) # one mode
+
+    # solve for the nodes of interpolators and interpolate with their rules
+    ks = 10 .^ range(-1, 3, length=300)
+    τs = range(1.0, 3.0, length=5)
+    is = [M.g.Φ, M.b.δ]
+    Sref = solve(prob, ks)(is, τs, ks) # dense grid
+    for kinterp in [
+        CubicSplineInterpolator(10 .^ range(-1, 3, length=100); f = log),
+        ChebyshevInterpolator(1e-1, 1e3, 60),
+        PiecewiseChebyshevInterpolator((1e-1, 10.0, 1e3), (20, 60)),
+    ]
+        sol = solve(prob, kinterp)
+        @test sol.ks === kinterp
+        @test sol(is, τs, collect(kinterp)) ≈ stack(ptsol -> Array(ptsol(τs; idxs = is)), sol.pts) # exact at nodes
+        @test isapprox(sol(is, τs, ks), Sref; rtol = 1e-2)
+        @test sol(is, τs, ks[100]) ≈ sol(is, τs, ks)[:, :, 100] # single mode
+    end
 end
 
 @testset "Spherical Bessel function" begin
@@ -253,6 +273,23 @@ end
     @test size(Ss) == (length(τs), length(ks))
     @test getindex.(Ss, 1) ≈ τs .+ transpose(ks)
     @test getindex.(Ss, 2) ≈ τs .* transpose(ks)
+end
+
+@testset "Source functions from solution" begin
+    τs = [1.0, 2.0]
+    ks = [1.0, 10.0, 100.0]
+    ks′ = [1.0, 5.0, 50.0, 100.0] # off the solved nodes; S is linear in k, so the interpolators below are exact
+    for (sol, ks) in [
+        (solve(prob, ks), ks), # linear in log(k), exact only at nodes
+        (solve(prob, CubicSplineInterpolator(ks)), ks′),
+        (solve(prob, ChebyshevInterpolator(1.0, 100.0, 3)), ks′),
+    ]
+        @test sol(M.τ + M.k, τs, ks) ≈ τs .+ transpose(ks)
+        Ss = sol([M.τ + M.k, M.τ * M.k], τs, ks)
+        @test size(Ss) == (2, length(τs), length(ks))
+        @test Ss[1, :, :] ≈ τs .+ transpose(ks)
+        @test Ss[2, :, :] ≈ τs .* transpose(ks)
+    end
 end
 
 @testset "Initial conditions" begin

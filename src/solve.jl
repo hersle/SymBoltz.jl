@@ -423,6 +423,8 @@ end
     )
 
 Solve the cosmological problem `prob` up to the perturbative level with wavenumbers `ks`, or only to the background level if `ks` is empty or `nothing`.
+Perturbations are interpolated between solved ``k`` using an [`AbstractInterpolator`](@ref) passed for `ks`,
+falling back to linear interpolation in ``\\ln k`` if `ks` is a vector.
 
 # Keyword arguments
 
@@ -778,7 +780,7 @@ end
 
 Base.eltype(sol::CosmologySolution) = eltype(sol.bg[end])
 
-function (sol::CosmologySolution)(out::AbstractArray, is::AbstractArray, ts::AbstractArray, ks::AbstractArray; smart = true, ktransform = log)
+function (sol::CosmologySolution)(out::AbstractArray, is::AbstractArray, ts::AbstractArray, ks::AbstractArray; kwargs...)
     if isnothing(sol.ks) || isempty(sol.ks)
         throw(error("No perturbations solved for. Pass ks to solve()."))
     end
@@ -788,44 +790,21 @@ function (sol::CosmologySolution)(out::AbstractArray, is::AbstractArray, ts::Abs
     kmin, kmax = extrema(sol.ks)
     minimum(ks) >= kmin || throw("Requested wavenumber k = $(minimum(ks)) is below the minimum solved wavenumber $kmin")
     maximum(ks) <= kmax || throw("Requested wavenumber k = $(maximum(ks)) is above the maximum solved wavenumber $kmax")
+    kinterp = sol.ks isa AbstractInterpolator ? sol.ks : LinearInterpolator(sol.ks; f = log) # interpolate linearly in ln(k) between modes solved for a plain vector
+    return interpolate_modes!(out, sol, kinterp, is, ts, ks; kwargs...)
+end
 
-    # Pre-allocate intermediate and output arrays
-    v = similar(sol.bg[end], length(is), length(ts))
-    v1 = similar(sol.bg[end], length(is), length(ts))
-    v2 = similar(sol.bg[end], length(is), length(ts))
-
-    i1_prev, i2_prev = -1, -1 # cache previous looked up solution and reuse it, if possible
-    for ik in eachindex(ks) # TODO: multithreading leads to trouble; what about tmap?
-        k = ks[ik]
-        # Find two wavenumbers to interpolate between
-        i1, i2 = neighboring_modes_indices(sol, k)
-
-        # Evaluate solutions for neighboring wavenumbers,
-        # but reuse those from the previous iteration if we are still between the same neighboring wavenumbers
-        if i1 == i2_prev && smart
-            v1 .= v2 # just set to v2 when incrementing i1 by 1
-            i1_prev = i2_prev
-        elseif i1 != i1_prev || !smart
-            v1 .= sol.pts[i1](ts; idxs=is) # https://docs.sciml.ai/DiffEqDocs/latest/basics/solution/ # TODO: allocate less or make in-place (https://github.com/SciML/OrdinaryDiffEq.jl/issues/2562)
-            i1_prev = i1
-        end
-        if i2 != i2_prev || !smart
-            v2 .= sol.pts[i2](ts; idxs=is) # TODO: getu or similar for speed? possible while preserving interpolation?
-            i2_prev = i2
-        end
-        v .= v1
-        if i1 != i2
-            # interpolate between solutions
-            k1 = sol.ks[i1]
-            k2 = sol.ks[i2]
-            w = (ktransform(k) - ktransform(k1)) / (ktransform(k2) - ktransform(k1)) # interpolate between some function of the wavenumbers between ktransform(k) (e.g. k -> k or k -> log(k)) # TODO: cubic spline?
-            @. v += (v2 - v1) * w # add to v1 from above
-        end
-        for ii in eachindex(is)
-            out[ii, :, ik] .= v[ii, :]
-        end
+# Interpolate between the solved modes with the interpolator kinterp
+function interpolate_modes!(out, sol::CosmologySolution, kinterp::AbstractInterpolator, is, ts, ks; thread = true)
+    W = interpolation_matrix(kinterp, ks; thread)
+    iks = findall(j -> any(!iszero, @view(W[:, j])), axes(W, 2)) # evaluate only modes that contribute (e.g. only neighbors with linear interpolation)
+    vs = similar(out, length(is), length(ts), length(iks))
+    for j in eachindex(iks) # serial, since the modes share an observed function cache that is not thread-safe
+        vs[:, :, j] .= stack(sol.pts[iks[j]](ts; idxs = is).u) # stack .u, since broadcasting from the DiffEqArray recomputes its size on every element access
     end
-
+    outflat = reshape(out, :, length(ks)) # flatten (i, t) into rows
+    vsflat = reshape(vs, :, length(iks))
+    apply_interpolation_matrix!(outflat, vsflat, W[:, iks]) # all (i, t) at once, without a temporary result
     return out
 end
 function (sol::CosmologySolution)(is::AbstractArray, ts::AbstractArray, ks::AbstractArray; kwargs...)
@@ -846,10 +825,10 @@ function (sol::CosmologySolution)(is, tmap::Pair)
     return sol(is, ts)
 end
 
-function (sol::CosmologySolution)(is, tmap::Pair, ks)
+function (sol::CosmologySolution)(is, tmap::Pair, ks; kwargs...)
     tvar, ts = tmap
     ts = timeseries(sol, tvar, ts)
-    return sol(is, ts, ks)
+    return sol(is, ts, ks; kwargs...)
 end
 
 """
