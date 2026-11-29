@@ -323,13 +323,7 @@ function spectrum_cmb(modes::AbstractVector{<:Symbol}, sol::CosmologySolution, j
     iψ = 'ψ' in join(modes) ? max(iE, iT) + 1 : 0
 
     ls = collect(jl.l)
-    τbg = sol[M.τ] # conformal times at background time points (also if τ is not the independent variable)
-    τi, τ0 = τbg[begin], τbg[end]
-    v = hasproperty(M, :v) ? M.v : M.b.v # visibility function in unstructured or structured models
-    τrec = τbg[argmax(sol[v])] # recombination at peak of the visibility function
-    if isnothing(τquad)
-        τquad = default_τquad(ForwardDiff.value.((τi, τrec, τ0))...) # shape of quadrature rule is parameter-independent
-    end
+    τi, τrec, τ0, τquad, ts = default_tgrid(sol, τquad)
 
     kmin, kmax = extrema(sol.ks)
     if isnothing(kquad)
@@ -338,10 +332,6 @@ function spectrum_cmb(modes::AbstractVector{<:Symbol}, sol::CosmologySolution, j
     ks = clamp.(nodes(kquad, kmin, kmax), kmin, kmax) # for k-quadrature after LOS integration; clamp to avoid rounding errors at the boundaries of the solved k-range
     kws = weights(kquad, kmin, kmax)
 
-    tbg = timeseries(sol) # independent variable at background time points
-    tmin, tmax = extrema(tbg)
-    ts = LinearInterpolation(tbg, τbg; extrapolation = ExtrapolationType.Extension)(nodes(τquad, τi, τ0)) # map τ-nodes to the independent variable (e.g. τ or ln(a)); extrapolate to avoid out-of-bounds errors from rounding at the boundaries
-    ts = clamp.(ts, tmin, tmax) # avoid rounding errors at boundaries if rescaling pushes times outside the background timespan
     τs = sol(M.τ, ts) # conformal times at the sampled points for line-of-sight integration
     χs = τ0 .- τs # conformal distances (descending)
     τws = weights(τquad, τi, τ0)
@@ -394,6 +384,23 @@ function spectrum_cmb(modes::AbstractVector{<:Symbol}, sol::CosmologySolution, j
     return spectra
 end
 
+# Conformal times of recombination and endpoints, quadrature rule and independent variable values for line-of-sight integration
+function default_tgrid(sol::CosmologySolution, τquad = nothing)
+    M = sol.prob.M
+    τbg = sol[M.τ] # conformal times at background time points (also if τ is not the independent variable)
+    τi, τ0 = τbg[begin], τbg[end]
+    v = hasproperty(M, :v) ? M.v : M.b.v # visibility function in unstructured or structured models
+    τrec = τbg[argmax(sol[v])] # recombination at peak of the visibility function
+    if isnothing(τquad)
+        τquad = default_τquad(ForwardDiff.value.((τi, τrec, τ0))...) # shape of quadrature rule is parameter-independent
+    end
+    tbg = timeseries(sol) # independent variable at background time points
+    tmin, tmax = extrema(tbg)
+    ts = LinearInterpolation(tbg, τbg; extrapolation = ExtrapolationType.Extension)(nodes(τquad, τi, τ0)) # map τ-nodes to the independent variable (e.g. τ or ln(a)); extrapolate to avoid out-of-bounds errors from rounding at the boundaries
+    ts = clamp.(ts, tmin, tmax) # avoid rounding errors at boundaries if rescaling pushes times outside the background timespan
+    return τi, τrec, τ0, τquad, ts
+end
+
 """
     spectrum_cmb(modes::AbstractVector, sol::CosmologySolution, jl::SphericalBesselCache, ls::AbstractVector; kwargs...)
 
@@ -411,9 +418,9 @@ function spectrum_cmb(modes::AbstractVector, sol::CosmologySolution, jl::Spheric
 end
 
 """
-    spectrum_cmb(modes::AbstractVector{<:Symbol}, prob::CosmologyProblem, jl::SphericalBesselCache[, ls::AbstractVector]; kinterp = default_kgrid(cmb = modes), bgalg = default_bgalg(prob), bgreltol = 1e-7, bgabstol = 1e-7, bgopts = (), ptalg = default_ptalg(prob), ptreltol = 1e-5, ptabstol = 1e-5, ptopts = (), thread = true, verbose = false, kwargs...)
+    spectrum_cmb(modes::AbstractVector{<:Symbol}, prob::CosmologyProblem, jl::SphericalBesselCache[, ls::AbstractVector]; kinterp = default_kgrid(cmb = modes), τquad = nothing, bgalg = default_bgalg(prob), bgreltol = 1e-7, bgabstol = 1e-7, bgopts = (), ptalg = default_ptalg(prob), ptreltol = 1e-5, ptabstol = 1e-5, ptopts = (), thread = true, verbose = false, kwargs...)
 
-Same, but first solve `prob` for the wavenumbers `kinterp`.
+Same, but first solve `prob` for the wavenumbers `kinterp`, saving perturbations only at the line-of-sight integration times.
 Other keyword arguments `kwargs...` are passed to the method that takes a solution.
 To compute several observables, it is more efficient to solve once and pass the solution.
 
@@ -429,9 +436,10 @@ To compute several observables, it is more efficient to solve once and pass the 
 Dls = spectrum_cmb([:TT, :TE, :EE], prob, jl; normalization = :Dl, ptreltol = 1e-6)
 ```
 """
-function spectrum_cmb(modes::AbstractVector{<:Symbol}, prob::CosmologyProblem, args...; kinterp = default_kgrid(cmb = modes), bgalg = default_bgalg(prob), bgreltol = 1e-7, bgabstol = 1e-7, bgopts = (), ptalg = default_ptalg(prob), ptreltol = 1e-5, ptabstol = 1e-5, ptopts = (), thread = true, verbose = false, kwargs...)
-    sol = solve(prob, kinterp; bgalg, bgreltol, bgabstol, bgopts, ptalg, ptreltol, ptabstol, ptopts, thread, verbose)
-    return spectrum_cmb(modes, sol, args...; thread, verbose, kwargs...)
+function spectrum_cmb(modes::AbstractVector{<:Symbol}, prob::CosmologyProblem, args...; kinterp = default_kgrid(cmb = modes), τquad = nothing, bgalg = default_bgalg(prob), bgreltol = 1e-7, bgabstol = 1e-7, bgopts = (), ptalg = default_ptalg(prob), ptreltol = 1e-5, ptabstol = 1e-5, ptopts = (), thread = true, verbose = false, kwargs...)
+    ptsaveat = bgsol -> default_tgrid(bgsol, τquad)[end]
+    sol = solve(prob, kinterp; bgalg, bgreltol, bgabstol, bgopts, ptalg, ptreltol, ptabstol, ptsaveat, ptopts, thread, verbose)
+    return spectrum_cmb(modes, sol, args...; τquad, thread, verbose, kwargs...)
 end
 
 function spectrum_cmb(mode::Symbol, args...; kwargs...)

@@ -417,7 +417,7 @@ end
     solve(
         prob::CosmologyProblem, ks::Union{Nothing, AbstractArray} = nothing;
         bgalg = default_bgalg(prob), bgreltol = 1e-7, bgabstol = 1e-7, bgopts = (),
-        ptalg = default_ptalg(prob), ptreltol = 1e-5, ptabstol = 1e-5, ptopts = (),
+        ptalg = default_ptalg(prob), ptreltol = 1e-5, ptabstol = 1e-5, ptsaveat = (), ptopts = (),
         shootalg = default_shootalg(prob), shootabstol = 1e-5, shootopts = (),
         thread = true, verbose = false, kwargs...
     )
@@ -431,6 +431,7 @@ falling back to linear interpolation in ``\\ln k`` if `ks` is a vector.
 - `bgalg`/`ptalg`/`shootalg`: OrdinaryDiffEq and NonlinearSolve algorithms passed to the `solve()` of the background/perturbation/shooting problems.
 - `bgreltol`/`bgabstol`/`ptreltol`/`ptabstol`/`shootabstol`: Absolute/relative tolerances passed to the `solve()` of the background/perturbation/shooting problems.
   `ptreltol`/`ptabstol` can also be functions of the wavenumber `k`.
+- `ptsaveat`: Times at which perturbations are saved (like OrdinaryDiffEq's `saveat`), or a function of the background `CosmologySolution` that returns them.
 - `bgopts`/`ptopts`/`shootopts`: Extra keyword arguments passed to the `solve()` of the background/perturbation/shooting problems, overriding the options above.
 - `thread`: Whether multithreading is used to parallelize integration over independent perturbation ``k``-modes.
 - `verbose`: Whether to print progress information while solving.
@@ -441,12 +442,11 @@ See also [`solvebg`](@ref) and [`solvept`](@ref).
 function solve(
     prob::CosmologyProblem, ks::Union{Nothing, AbstractArray} = nothing;
     bgalg = default_bgalg(prob), bgreltol = 1e-7, bgabstol = 1e-7, bgopts = (),
-    ptalg = default_ptalg(prob), ptreltol = 1e-5, ptabstol = 1e-5, ptopts = (),
+    ptalg = default_ptalg(prob), ptreltol = 1e-5, ptabstol = 1e-5, ptsaveat = (), ptopts = (),
     shootalg = default_shootalg(prob), shootabstol = 1e-5, shootopts = (),
     thread = true, verbose = false, kwargs...
 )
     bgopts = (alg = bgalg, reltol = bgreltol, abstol = bgabstol, bgopts...)
-    ptopts = (alg = ptalg, reltol = ptreltol, abstol = ptabstol, ptopts...)
     shootopts = (alg = shootalg, abstol = shootabstol, shootopts...)
 
     bgsols = solvebg(prob; shootopts, verbose, bgopts..., kwargs...)
@@ -455,11 +455,16 @@ function solve(
         ks = nothing
         ptsol = nothing
     else
+        saveat = savetimes(ptsaveat, CosmologySolution(prob, bgsols, nothing, nothing))
+        ptopts = (alg = ptalg, reltol = ptreltol, abstol = ptabstol, saveat, ptopts...)
         ptsol = solvept(prob.pt, bgsols, ks; thread, verbose, ptopts..., kwargs...)
     end
 
     return CosmologySolution(prob, bgsols, ks, ptsol)
 end
+savetimes(saveat, bgsol) = saveat
+savetimes(saveat::Function, bgsol) = saveat(bgsol)
+
 function solve(prob::CosmologyProblem, k::Number; kwargs...)
     return solve(prob, [k]; kwargs...)
 end
