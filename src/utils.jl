@@ -442,14 +442,6 @@ function joingrids!(grid, grids...)
     return grid
 end
 
-function kgrid_default(kmax = 10000.0)
-    grid = cosgrid(0.01, min(1000.0, kmax); step=0.015)
-    if kmax > 1000.0
-        joingrids!(grid, loggrid(1000.0, min(10000.0, kmax); step=0.1))
-    end
-    return grid
-end
-
 function error_if_nonfinite(x::AbstractArray)
     for i in CartesianIndices(x)
         xᵢ = x[i]

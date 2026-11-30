@@ -222,7 +222,7 @@ function spectrum_cmb(ΘlAs::AbstractMatrix, ΘlBs::AbstractMatrix, P0s::Abstrac
 
     @tasks for il in eachindex(ls)
         # TODO: skip kτ0 ≲ l?
-        @set scheduler = thread ? :dynamic : :static
+        @set scheduler = thread ? :dynamic : :serial
         @local dCl_dks = zeros(eltype(ΘlAs), length(ks)) # local task workspace
         ΘlA = @view ΘlAs[:, il]
         ΘlB = @view ΘlBs[:, il]
@@ -271,104 +271,98 @@ function default_kquad(kmin, kmax, τ0; Δk = π/2τ0, k0 = 1e3)
 end
 
 """
-    spectrum_cmb(modes::AbstractVector{<:Symbol}, prob::CosmologyProblem, jl::SphericalBesselCache; normalization = :Cl, kinterp = nothing, τquad = nothing, kquad = nothing, l_limber = 11, bgalg = default_bgalg(prob), bgreltol = 1e-7, bgabstol = 1e-7, bgopts = (), ptalg = default_ptalg(prob), ptreltol = 1e-5, ptabstol = 1e-5, ptopts = (), thread = true, verbose = false, kwargs...)
+    default_kgrid(; cmb = nothing)
 
-Compute angular CMB power spectra ``Cₗᴬᴮ`` at angular wavenumbers `ls` from the cosmological problem `prob`.
-The requested `modes` are specified as a vector of symbols in the form `:AB`, where `A` and `B` are `T` (temperature), `E` (E-mode polarization) or `ψ` (lensing).
-The spectra are of dimensionless temperature fluctuations relative to the present photon temperature ``T_{γ0}``; multiply by ``T_{γ0}^2`` to get dimensionful spectra.
-Returns a matrix of ``Cₗ`` if `normalization` is `:Cl`, or ``Dₗ = l(l+1)/2π`` if `normalization` is `:Dl`.
+Return a default interpolator with the wavenumbers to solve for to compute the given observables from the solution.
 
-# Precision parameters
-
-- `τquad`: Quadrature rule for the line-of-sight integral over ``τ``; its nodes are mapped linearly to ``[τᵢ, τ₀]``. Defaults to [`default_τquad`](@ref).
-- `kquad`: Quadrature rule for line-of-sight integration and the integral over ``k``; its nodes are mapped linearly to the ``k``-range of `kinterp`. Defaults to [`default_kquad`](@ref).
-- `kinterp`: Interpolator that decides which ``k``-modes the perturbation ODEs will be solved explicitly for, and then interpolated in-between to the nodes of `kquad`.
-- `l_limber`: Use Limber approximation for lensing line-of-sight integrals with equal or greater ``ℓ``.
-- `bgalg`/`ptalg`, `bgreltol`/`ptreltol`, `bgabstol`/`ptabstol`: ODE algorithms and tolerances for the background/perturbation stages.
-- `bgopts`/`ptopts`: extra options for the background/perturbation ODE solves.
+- `cmb`: CMB power spectra modes to compute with [`spectrum_cmb`](@ref).
+  Lensing modes (with `ψ`) need higher wavenumbers than temperature and polarization modes.
 
 # Examples
 
 ```julia
-using SymBoltz
-M = ΛCDM()
-pars = parameters_Planck18(M)
-prob = CosmologyProblem(M, pars)
-
-ls = 10:10:1000
-jl = SphericalBesselCache(ls)
-modes = [:TT, :TE, :ψψ, :ψT]
-Dls = spectrum_cmb(modes, prob, jl; normalization = :Dl)
+modes = [:TT, :TE, :EE]
+sol = solve(prob, SymBoltz.default_kgrid(cmb = modes))
+Dls = spectrum_cmb(modes, sol, jl)
 ```
 """
-function spectrum_cmb(modes::AbstractVector{<:Symbol}, prob::CosmologyProblem, jl::SphericalBesselCache; normalization = :Cl, kinterp = nothing, τquad = nothing, kquad = nothing, l_limber = 11, bgalg = default_bgalg(prob), bgreltol = 1e-7, bgabstol = 1e-7, bgopts = (), ptalg = default_ptalg(prob), ptreltol = 1e-5, ptabstol = 1e-5, ptopts = (), thread = true, verbose = false, kwargs...)
+function default_kgrid(; cmb = nothing)
+    isnothing(cmb) && error("No observables given; e.g. default_kgrid(cmb = [:TT, :EE]).")
+    if 'ψ' in join(vcat(cmb)) # lensing?
+        return ChebyshevInterpolator(1e-2, 1e4, 130; f = fk_tanh, f⁻¹ = fk⁻¹_tanh) # higher kmax for lensing; f that stretches acoustic oscillations for k ≲ 2000 with higher sampling density
+    else
+        return ChebyshevInterpolator(1e-2, 2e3, 60) # lower kmax for T/E-only; sample uniform acoustic oscillations in linear k
+    end
+end
+
+"""
+    spectrum_cmb(modes::AbstractVector{<:Symbol}, sol::CosmologySolution, jl::SphericalBesselCache; normalization = :Cl, τquad = nothing, kquad = nothing, l_limber = 11, thread = true, verbose = false, kwargs...)
+
+Compute angular CMB power spectra ``Cₗᴬᴮ`` at angular wavenumbers `jl.l` from the cosmological solution `sol`.
+The requested `modes` are specified as a vector of symbols in the form `:AB`, where `A` and `B` are `T` (temperature), `E` (E-mode polarization) or `ψ` (lensing).
+The spectra are of dimensionless temperature fluctuations relative to the present photon temperature ``T_{γ0}``; multiply by ``T_{γ0}^2`` to get dimensionful spectra.
+Returns a matrix of ``Cₗ`` if `normalization` is `:Cl`, or ``Dₗ = l(l+1)/2π`` if `normalization` is `:Dl`.
+
+The source functions are interpolated from the perturbations in `sol` between its solved times and wavenumbers,
+and are integrated over its full wavenumber range.
+Solve with `ks = SymBoltz.default_kgrid(cmb = modes)` for a default grid.
+
+# Precision parameters
+
+- `τquad`: Quadrature rule for the line-of-sight integral over ``τ``; its nodes are mapped linearly to ``[τᵢ, τ₀]``. Defaults to [`default_τquad`](@ref).
+- `kquad`: Quadrature rule for line-of-sight integration and the integral over ``k``; its nodes are mapped linearly to the ``k``-range of `sol`. Defaults to [`default_kquad`](@ref).
+- `l_limber`: Use Limber approximation for lensing line-of-sight integrals with equal or greater ``ℓ``.
+"""
+function spectrum_cmb(modes::AbstractVector{<:Symbol}, sol::CosmologySolution, jl::SphericalBesselCache; normalization = :Cl, τquad = nothing, kquad = nothing, l_limber = 11, thread = true, verbose = false, kwargs...)
+    isnothing(sol.pts) && error("The solution has no perturbations. Solve with wavenumbers, e.g. solve(prob, SymBoltz.default_kgrid(cmb = $modes)).")
+    M = sol.prob.M
+
     # Define 1-2-3 indices corresponding for present modes
     iT = 'T' in join(modes) ? 1 : 0
     iE = 'E' in join(modes) ? iT + 1 : 0
     iψ = 'ψ' in join(modes) ? max(iE, iT) + 1 : 0
 
-    # Automatically determine grid if not provided manually
-    if isnothing(kinterp)
-        if iψ > 0
-            kinterp = ChebyshevInterpolator(1e-2, 1e4, 130; f = fk_tanh, f⁻¹ = fk⁻¹_tanh) # higher kmax for lensing; f that stretches acoustic oscillations for k ≲ 2000 with higher sampling density
-        else
-            kinterp = ChebyshevInterpolator(1e-2, 2e3, 60) # lower kmax for T/E-only; sample uniform acoustic oscillations in linear k
-        end
-    end
     ls = collect(jl.l)
-    sol = solve(prob; bgalg, bgreltol, bgabstol, bgopts, verbose)
-    τbg = sol[prob.M.τ] # conformal times at background time points (also if τ is not the independent variable)
-    τi, τ0 = τbg[begin], τbg[end]
-    v = hasproperty(prob.M, :v) ? prob.M.v : prob.M.b.v # visibility function in unstructured or structured models
-    τrec = τbg[argmax(sol[v])] # recombination at peak of the visibility function
-    if isnothing(τquad)
-        τquad = default_τquad(ForwardDiff.value.((τi, τrec, τ0))...) # shape of quadrature rule is parameter-independent
-    end
+    τi, τrec, τ0, τquad, ts = default_tgrid(sol, τquad)
 
-    kmin, kmax = extrema(kinterp)
+    kmin, kmax = extrema(sol.ks)
     if isnothing(kquad)
         kquad = default_kquad(kmin, kmax, ForwardDiff.value(τ0)) # shape of quadrature rule is parameter-independent
     end
-    ks_fine = nodes(kquad, kmin, kmax) # for k-quadrature after LOS integration
+    ks = clamp.(nodes(kquad, kmin, kmax), kmin, kmax) # for k-quadrature after LOS integration; clamp to avoid rounding errors at the boundaries of the solved k-range
     kws = weights(kquad, kmin, kmax)
 
-    tbg = timeseries(sol) # independent variable at background time points
-    tmin, tmax = extrema(tbg)
-    ts = LinearInterpolation(tbg, τbg; extrapolation = ExtrapolationType.Extension)(nodes(τquad, τi, τ0)) # map τ-nodes to the independent variable (e.g. τ or ln(a)); extrapolate to avoid out-of-bounds errors from rounding at the boundaries
-    ts = clamp.(ts, tmin, tmax) # avoid rounding errors at boundaries if rescaling pushes times outside the background timespan
-    τs = sol(prob.M.τ, ts) # conformal times at the sampled points for line-of-sight integration
+    τs = sol(M.τ, ts) # conformal times at the sampled points for line-of-sight integration
     χs = τ0 .- τs # conformal distances (descending)
     τws = weights(τquad, τi, τ0)
 
-    # Integrate perturbations to calculate source function on coarse k-grid
-    Ss = [S for (S, i) in [(prob.M.k*prob.M.ST, iT), (prob.M.k^2*prob.M.SE, iE), (prob.M.Sψ, iψ)] if i > 0]
-    Ss = SVector{length(Ss), eltype(Ss)}(Ss) # turn into SVector
-    Ss = source_grid(prob, Ss, ts, ks_fine, kinterp, sol.bg; ptalg, ptreltol, ptabstol, ptopts, verbose, thread)
+    # Interpolate source functions from the solution
+    Ss = [S for (S, i) in [(M.k*M.ST, iT), (M.k^2*M.SE, iE), (M.Sψ, iψ)] if i > 0]
+    Ss = sol(Ss, ts, ks; thread) # (source, τ, k)
     if iψ > 0
         # apply lensing kernel for a thin last scattering surface at the peak of the visibility function # TODO: use more accurate Hermite interpolation?
         Ws = [τ ≥ τrec ? (τ-τrec)/(τ0-τrec)/(τ0-τ) : zero(τ) for τ in τs]
-        for iτ in eachindex(τs), ik in eachindex(ks_fine)
-            Ss[iτ, ik] = Base.setindex(Ss[iτ, ik], Ss[iτ, ik][iψ] * Ws[iτ], iψ)
-        end
+        Ss[iψ, :, :] .*= Ws
     end
     if χs[end] == 0 # remove any Inf/NaN at last time χ=0; weighted by jₗ(0)=0 anyway
-        Ss[end, :] .= Ref(zero(eltype(Ss)))
+        Ss[:, end, :] .= 0
     end
+    Ss = reshape(reinterpret(SVector{size(Ss, 1), eltype(Ss)}, vec(Ss)), size(Ss, 2), size(Ss, 3)) # (τ, k) matrix of source vectors without copying, to integrate all sources simultaneously
 
     # Integrate all sources simultaneously without Limber approximation
-    Θls = los_integrate(Ss, ls, χs, ks_fine, jl, τws; verbose, thread, kwargs...)
+    Θls = los_integrate(Ss, ls, χs, ks, jl, τws; verbose, thread, kwargs...)
     Θls = stack(Θls) # to 3D array
     if iT > 0
-        Θls[iT, :, :] ./= ks_fine
+        Θls[iT, :, :] ./= ks
     end
     if iE > 0
-        Θls[iE, :, :] .*= transpose(@. √((ls+2)*(ls+1)*(ls+0)*(ls-1))) ./ (ks_fine .^ 2)
+        Θls[iE, :, :] .*= transpose(@. √((ls+2)*(ls+1)*(ls+0)*(ls-1))) ./ (ks .^ 2)
     end
     if iψ > 0 && l_limber ≤ ls[end]
-        Θls[iψ, :, :] .= los_integrate(getindex.(Ss, iψ), ls, χs, ks_fine, jl, τws; l_limber, verbose, thread, kwargs...) # overwrite with Limber result
+        Θls[iψ, :, :] .= los_integrate(getindex.(Ss, iψ), ls, χs, ks, jl, τws; l_limber, verbose, thread, kwargs...) # overwrite with Limber result
     end
 
-    P0s = spectrum_primordial(ks_fine, sol) # more accurate
+    P0s = spectrum_primordial(ks, sol) # more accurate
 
     function geti(mode)
         mode == :T && return iT
@@ -384,26 +378,68 @@ function spectrum_cmb(modes::AbstractVector{<:Symbol}, prob::CosmologyProblem, j
         iB = geti(Symbol(mode[lastindex(mode)]))
         ΘlAs = @view(Θls[iA, :, :])
         ΘlBs = @view(Θls[iB, :, :])
-        spectra[:, i] .= spectrum_cmb(ΘlAs, ΘlBs, P0s, ls, ks_fine, kws; normalization, thread)
+        spectra[:, i] .= spectrum_cmb(ΘlAs, ΘlBs, P0s, ls, ks, kws; normalization, thread)
     end
 
     return spectra
 end
 
+# Conformal times of recombination and endpoints, quadrature rule and independent variable values for line-of-sight integration
+function default_tgrid(sol::CosmologySolution, τquad = nothing)
+    M = sol.prob.M
+    τbg = sol[M.τ] # conformal times at background time points (also if τ is not the independent variable)
+    τi, τ0 = τbg[begin], τbg[end]
+    v = hasproperty(M, :v) ? M.v : M.b.v # visibility function in unstructured or structured models
+    τrec = τbg[argmax(sol[v])] # recombination at peak of the visibility function
+    if isnothing(τquad)
+        τquad = default_τquad(ForwardDiff.value.((τi, τrec, τ0))...) # shape of quadrature rule is parameter-independent
+    end
+    tbg = timeseries(sol) # independent variable at background time points
+    tmin, tmax = extrema(tbg)
+    ts = LinearInterpolation(tbg, τbg; extrapolation = ExtrapolationType.Extension)(nodes(τquad, τi, τ0)) # map τ-nodes to the independent variable (e.g. τ or ln(a)); extrapolate to avoid out-of-bounds errors from rounding at the boundaries
+    ts = clamp.(ts, tmin, tmax) # avoid rounding errors at boundaries if rescaling pushes times outside the background timespan
+    return τi, τrec, τ0, τquad, ts
+end
+
 """
-    spectrum_cmb(modes::AbstractVector, prob::CosmologyProblem, jl::SphericalBesselCache, ls::AbstractVector; kwargs...)
+    spectrum_cmb(modes::AbstractVector, sol::CosmologySolution, jl::SphericalBesselCache, ls::AbstractVector; kwargs...)
 
 Same, but compute the spectrum properly only for `jl.l` and then interpolate the results to all `ls`.
 """
-function spectrum_cmb(modes::AbstractVector, prob::CosmologyProblem, jl::SphericalBesselCache, ls::AbstractVector; normalization = :Cl, linterp_normalization = l -> l^5, kwargs...)
+function spectrum_cmb(modes::AbstractVector, sol::CosmologySolution, jl::SphericalBesselCache, ls::AbstractVector; normalization = :Cl, linterp_normalization = l -> l^5, kwargs...)
     minimum(ls) ≥ minimum(jl.l) && maximum(ls) ≤ maximum(jl.l) || throw(ArgumentError("l-range $(extrema(ls)) is outside the l-range $(extrema(jl.l)) of the spherical Bessel function"))
-    spectra_coarse = spectrum_cmb(modes, prob, jl; kwargs...)
+    spectra_coarse = spectrum_cmb(modes, sol, jl; kwargs...)
     spectra_fine = similar(spectra_coarse, (length(ls), size(spectra_coarse)[2]))
     for imode in eachindex(modes)
         spectra_fine[:, imode] = interpolate(jl.l, spectra_coarse[:, imode] .* linterp_normalization.(jl.l), ls) ./ linterp_normalization.(ls) # interpolate l⁵*Cₗ (by default) for smoothness
         spectra_fine[:, imode] = normalize_spectrum_cmb(normalization, ls, spectra_fine[:, imode]) # normalize AFTER interpolation
     end
     return spectra_fine
+end
+
+"""
+    spectrum_cmb(modes::AbstractVector{<:Symbol}, prob::CosmologyProblem, jl::SphericalBesselCache[, ls::AbstractVector]; kinterp = default_kgrid(cmb = modes), τquad = nothing, bgalg = default_bgalg(prob), bgreltol = 1e-7, bgabstol = 1e-7, bgopts = (), ptalg = default_ptalg(prob), ptreltol = 1e-5, ptabstol = 1e-5, ptopts = (), thread = true, verbose = false, kwargs...)
+
+Same, but first solve `prob` for the wavenumbers `kinterp`, saving perturbations only at the line-of-sight integration times.
+Other keyword arguments `kwargs...` are passed to the method that takes a solution.
+To compute several observables, it is more efficient to solve once and pass the solution.
+
+# Solver parameters
+
+- `kinterp`: Interpolator that decides which ``k``-modes the perturbation ODEs will be solved explicitly for, and then interpolated in-between.
+- `bgalg`/`ptalg`, `bgreltol`/`ptreltol`, `bgabstol`/`ptabstol`: ODE algorithms and tolerances for the background/perturbation stages.
+- `bgopts`/`ptopts`: extra options for the background/perturbation ODE solves.
+
+# Examples
+
+```julia
+Dls = spectrum_cmb([:TT, :TE, :EE], prob, jl; normalization = :Dl, ptreltol = 1e-6)
+```
+"""
+function spectrum_cmb(modes::AbstractVector{<:Symbol}, prob::CosmologyProblem, args...; kinterp = default_kgrid(cmb = modes), τquad = nothing, bgalg = default_bgalg(prob), bgreltol = 1e-7, bgabstol = 1e-7, bgopts = (), ptalg = default_ptalg(prob), ptreltol = 1e-5, ptabstol = 1e-5, ptopts = (), thread = true, verbose = false, kwargs...)
+    ptsaveat = bgsol -> default_tgrid(bgsol, τquad)[end]
+    sol = solve(prob, kinterp; bgalg, bgreltol, bgabstol, bgopts, ptalg, ptreltol, ptabstol, ptsaveat, ptopts, thread, verbose)
+    return spectrum_cmb(modes, sol, args...; τquad, thread, verbose, kwargs...)
 end
 
 function spectrum_cmb(mode::Symbol, args...; kwargs...)

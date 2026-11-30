@@ -90,6 +90,12 @@ function solve_class(pars, k = nothing)
         "ur_fluid_approximation" => 3, # turns off UFA
         "ncdm_fluid_approximation" => 3, # turns off NCDM fluid approximation
 
+        # precision (restore more accurate pre-v3.4.3 defaults)
+        "evolver" => 1, # ndf15
+        "tol_perturbations_integration" => 1e-5,
+        "k_step_sub" => 0.05,
+        "k_step_transition" => 0.2,
+
         #"l_max_scalars" => 1500,
         #"temperature_contributions" => "pol",
     )
@@ -424,7 +430,7 @@ Dl_class(p; kw...) = Dl_class(modes, l, merge(pars, Dict(vary .=> p)); kw...)
 plot_compare(l, l, eachcol(∂Dl1_∂p_3d[:,1,:]), eachcol(∂Dl2_∂p_3d[:,1,:]), "l", ["∂(Dₗ)/∂($(replace(string(par), "₊" => "."))) (TT)" for par in vary]; tol = 8e-11)
 ```
 ```@example class
-plot_compare(l, l, eachcol(∂Dl1_∂p_3d[:,2,:]), eachcol(∂Dl2_∂p_3d[:,2,:]), "l", ["∂(Dₗ)/∂($(replace(string(par), "₊" => "."))) (TE)" for par in vary]; tol = 9e-12)
+plot_compare(l, l, eachcol(∂Dl1_∂p_3d[:,2,:]), eachcol(∂Dl2_∂p_3d[:,2,:]), "l", ["∂(Dₗ)/∂($(replace(string(par), "₊" => "."))) (TE)" for par in vary]; tol = 1e-11)
 ```
 ```@example class
 plot_compare(l, l, eachcol(∂Dl1_∂p_3d[:,3,:]), eachcol(∂Dl2_∂p_3d[:,3,:]), "l", ["∂(Dₗ)/∂($(replace(string(par), "₊" => "."))) (EE)" for par in vary]; tol = 2e-12)
