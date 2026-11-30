@@ -273,12 +273,13 @@ end
 mode = :TT
 normalization = :Dl
 lmin, lmax = 2, 2500
-ls = lmin:lmax
+ls = 50:lmax # evaluate errors at every ℓ ≥ 50
 kmin, kmax = 0.01, 2000.0
+xmax = 1.01 * kmax * τ0 # largest x = kχ in line-of-sight integrals; the same jₗ(x) grid everywhere makes its error cancel in comparisons
 
-# Reference solution
+# Reference solution, computed directly at every ℓ (without ℓ-interpolation)
 kinterp_ref = ChebyshevInterpolator(kmin, kmax, 1024)
-Dl_ref = spectrum_cmb(mode, prob, SphericalBesselCache(ChebyshevInterpolator(lmin, lmax, 512)), ls; normalization, kinterp = kinterp_ref) # don't keep the ~1 GB jₗ cache
+Dl_ref = spectrum_cmb(mode, prob, SphericalBesselCache(ls; xmax); normalization, kinterp = kinterp_ref) # don't keep the ~0.6 GB jₗ cache
 
 # 2D heatmap: C(ℓ) error as a function of (nk, nℓ), Chebyshev vs cubic splines
 nks = 20:10:200 # TODO: 20:5:150
@@ -286,13 +287,13 @@ nls = 20:10:200
 
 # Spectra for all (linterp, kinterp) combinations, as a matrix (l-grid, k-grid)
 # Solve perturbations once per kinterp and keep the solutions (small with saveat),
-# but build only one jₗ cache at a time (each takes up to ~0.4 GB with 200 l-points)
+# but build only one jₗ cache at a time (each takes up to ~50 MB with 200 l-points)
 function spectra(linterps, kinterps)
     sols = [solve_cmb(kinterp) for kinterp in kinterps]
     Dls = [fill(NaN, length(ls)) for _ in linterps, _ in kinterps]
     for (i, linterp) in enumerate(linterps)
         isnothing(linterp) && continue
-        jl = SphericalBesselCache(linterp)
+        jl = SphericalBesselCache(linterp; xmax)
         Dls[i, :] .= [spectrum_cmb(mode, sol, jl, ls; normalization) for sol in sols]
     end
     return Dls
@@ -310,9 +311,7 @@ Dls_chebint = spectra(linterps_chebint, kinterps_cheb)
 kedges = nks[begin:end-1] .+ diff(nks) ./ 2
 ledges = nls[begin:end-1] .+ diff(nls) ./ 2
 
-# TODO: try 2 ≤ ℓ ≤ 2500, but then compute error only for l ≥ something
-is = ls .≥ 250
-l2rel(Dl) = norm(Dl[is] ./ Dl_ref[is] .- 1, 2) / sqrt(length(Dl[is])) # RMS relative error over ls
+l2rel(Dl) = norm(Dl ./ Dl_ref .- 1) / sqrt(length(Dl)) # RMS relative error over ls
 
 p_cheb = heatmap(nks, nls, log10.(l2rel.(Dls_cheb)); xlabel = "number of k-points", ylabel = "number of ℓ-points", title = "RMS of rel. err. of Cₗᵀᵀ (Chebyshev)", xticks = nks, yticks = nls, colorbar = true, clims = (-6.5, 0.5))
 vline!(p_cheb, kedges; color = :black, alpha = 0.2, linewidth = 1, label = nothing)
