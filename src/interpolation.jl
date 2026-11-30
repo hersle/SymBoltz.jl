@@ -145,7 +145,7 @@ function barycentric(ys, ws, vals, y)
 end
 
 # Interpolating function of y = f(x) through values vals at the nodes
-interpolant(interp::CubicSplineInterpolator, vals) = CubicSpline(vals, interp.ys)
+interpolant(interp::CubicSplineInterpolator, vals) = cubic_interp(interp.ys, vals; bc = ZeroCurvBC())
 interpolant(interp::LinearInterpolator, vals) = length(vals) == 1 ? Returns(vals[begin]) : linear_interp(interp.ys, vals) # constant with one node
 interpolant(interp::BarycentricInterpolator, vals) = y -> barycentric(interp.ys, interp.ws, vals, y)
 
