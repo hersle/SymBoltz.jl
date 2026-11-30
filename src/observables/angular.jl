@@ -396,7 +396,7 @@ function default_tgrid(sol::CosmologySolution, τquad = nothing)
     end
     tbg = timeseries(sol) # independent variable at background time points
     tmin, tmax = extrema(tbg)
-    ts = LinearInterpolation(tbg, τbg; extrapolation = ExtrapolationType.Extension)(nodes(τquad, τi, τ0)) # map τ-nodes to the independent variable (e.g. τ or ln(a)); extrapolate to avoid out-of-bounds errors from rounding at the boundaries
+    ts = linear_interp(τbg, tbg; extrap = ExtendExtrap())(nodes(τquad, τi, τ0)) # map τ-nodes to the independent variable (e.g. τ or ln(a)); extrapolate to avoid out-of-bounds errors from rounding at the boundaries
     ts = clamp.(ts, tmin, tmax) # avoid rounding errors at boundaries if rescaling pushes times outside the background timespan
     return τi, τrec, τ0, τquad, ts
 end

@@ -1,4 +1,5 @@
 import DataInterpolations: CubicSpline, CubicHermiteSpline
+import FastInterpolations: linear_interp, ExtendExtrap
 import Symbolics: taylor, operation, sorted_arguments, unwrap
 import Base: identity, replace
 using QuadGK

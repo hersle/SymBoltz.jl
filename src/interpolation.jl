@@ -146,7 +146,7 @@ end
 
 # Interpolating function of y = f(x) through values vals at the nodes
 interpolant(interp::CubicSplineInterpolator, vals) = CubicSpline(vals, interp.ys)
-interpolant(interp::LinearInterpolator, vals) = length(vals) == 1 ? Returns(vals[begin]) : LinearInterpolation(vals, interp.ys) # constant with one node
+interpolant(interp::LinearInterpolator, vals) = length(vals) == 1 ? Returns(vals[begin]) : linear_interp(interp.ys, vals) # constant with one node
 interpolant(interp::BarycentricInterpolator, vals) = y -> barycentric(interp.ys, interp.ws, vals, y)
 
 (interp::AbstractInterpolator)(vals::AbstractVector, x) = interpolant(interp, vals).(interp.f.(x))
