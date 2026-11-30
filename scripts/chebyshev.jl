@@ -243,7 +243,7 @@ for mode in [:TT, :EE, :ψψ]
 
     jl_cub = SphericalBesselCache(CubicSplineInterpolator(joingrids!(lingrid(2, 10; length=8), lingrid(10, 100; length=9), lingrid(100, 3000; length=55))))
     jl_cheb = SphericalBesselCache(ChebyshevInterpolator(ls[begin], ls[end], 69))
-    jl_piecewise = SphericalBesselCache(PiecewiseChebyshevInterpolator((2, 10, 3000), (5, 64)))
+    jl_piecewise = SphericalBesselCache(PiecewiseInterpolator(ChebyshevInterpolator(2, 10, 5), ChebyshevInterpolator(11, 3000, 63))) # Limber approximation off/on for l ≤ 10 / l ≥ 11
     jl_chebint = SphericalBesselCache(ChebyshevIntegerInterpolator(Int(ls[begin]), Int(ls[end]), 69))
     Cls_cub = spectrum_cmb(mode, sol_cmb, jl_cub, ls; linterp_normalization = l -> l^5)
     Cls_cheb = spectrum_cmb(mode, sol_cmb, jl_cheb, ls; linterp_normalization = l -> l^5)

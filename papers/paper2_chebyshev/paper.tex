@@ -529,7 +529,7 @@ and errors if the requested order is so high that multiple nodes round to the sa
 		We interpolate $\ell^5 C_\ell$ as a function of $\ell$, which made all methods perform best.
 		Cubic splines use 8, 9 and 55 samples on $\ell \in [2, 10]$, $[10, 100]$ and $[100, 3000]$, respectively.
 		Standard Chebyshev interpolation fits a single 69th order polynomial through the Chebyshev nodes on $\ell \in [2, 3000]$.
-		The piecewise variant joins a 5th order polynomial on $\ell \in [2, 10]$ with a 64th order polynomial on $\ell \in [10, 3000]$.
+		The piecewise variant joins a 5th order polynomial on $\ell \in [2, 10]$ with a 63rd order polynomial on $\ell \in [11, 3000]$.
 		The integer-rounded variant instead runs the degree-69 polynomial through the integers that are closest to the standard Chebyshev nodes.
 		Every interpolated spectrum is compared to explicit line-of-sight integration for 359 $\ell$-values.
 	}
@@ -540,13 +540,13 @@ To fix the computational cost, we use 70 $\ell$-points with each method.
 For each method, we also require that the same $\ell$-grid interpolates all three spectra $C_\ell^\mathrm{TT}$, $C_\ell^\mathrm{EE}$ and $C_\ell^\mathrm{LL}$, so the precomputed $j_\ell(x)$ is common.
 
 For $C_\ell^\mathrm{TT}$ and $C_\ell^\mathrm{EE}$, Chebyshev interpolation converges to 3--4 orders of magnitude smaller error for $\ell \gtrsim 100$ than cubic splines.
-But for $C_\ell^\mathrm{LL}$, the cubic spline does better than a single Chebyshev polynomial.
-This is because the Limber approximation switches on for $\ell \geq 10$ and makes a kink in $C_\ell$,
+But for $C_\ell^\mathrm{LL}$, the cubic spline does better than a single Chebyshev polynomial for $\ell \gtrsim 1000$.
+This is because the Limber approximation switches on for $\ell \geq 11$ and makes a kink in $C_\ell$,
 leading to only algebraic $n^{-1}$-convergence \eqref{eq:algebraic}.
 The cubic spline then wins with $n^{-4}$ convergence because it responds locally,
 so high $\ell$ is unaffected by the kink.
-To fix this, we make a piecewise Chebyshev interpolant with two independent polynomials for $\ell \in [2, 10]$ and $\ell \in [10, 3000]$ (Limber approximation off/on).
-This lowers the Chebyshev interpolation error to the level of cubic splines.
+To fix this, we make a piecewise Chebyshev interpolant with two independent polynomials for $\ell \in [2, 10]$ and $\ell \in [11, 3000]$ (Limber approximation off/on).
+This lowers the Chebyshev interpolation error below that of cubic splines by 1--2 orders of magnitude.
 
 Chebyshev interpolation is also simpler.
 Fixing the computational cost to exactly 70 $\ell$-points,
