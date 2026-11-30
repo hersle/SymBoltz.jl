@@ -65,6 +65,25 @@ function CLASSCubicSplineWavenumberInterpolator(
     return CubicSplineInterpolator(ks; bc = CubicFit())
 end
 
+# Cubic spline k-interpolation grid with N points uniform in log(k + k0): linear for k ≪ k0, logarithmic for k ≫ k0
+function LogShiftedCubicSplineWavenumberInterpolator(kmin, kmax, N; k0 = 1000.0)
+    ks = exp.(lingrid(log(kmin + k0), log(kmax + k0); length = N)) .- k0
+    ks[begin], ks[end] = kmin, kmax # remove floating point error
+    return CubicSplineInterpolator(ks; bc = CubicFit())
+end
+
+# CLASS-like cubic spline l-interpolation grid (like transfer_get_l_list in CLASS), resampled to N points
+function CLASSCubicSplineMultipoleInterpolator(lmin, lmax, N; l_logstep = 1.12, l_linstep = 40)
+    ls = [lmin]
+    while ls[end] < lmax
+        l = ls[end]
+        push!(ls, l + min(max(floor(Int, l * (l_logstep - 1)), 1), l_linstep)) # logarithmic steps, until they exceed linear steps
+    end
+    ls[end] = lmax # snap the overshooting last point onto the requested endpoint
+    ls = resample(ls, N)
+    return CubicSplineInterpolator(ls; bc = CubicFit())
+end
+
 function plot_convergence(S, τs, ks_raw; tol = 1e-7, klengths = 16:16:256, kwargs...)
     Ss_raw = sources(S, τs, ks_raw; tol)
     norms_cheb = Float64[]
@@ -310,8 +329,11 @@ linterps_cub = [CubicSplineInterpolator(lingrid(lmin, lmax; length = nl+1); bc =
 linterps_chebint = [nl ≤ 110 ? ChebyshevIntegerInterpolator(lmin, lmax, nl) : nothing for nl in nls]
 kinterps_cheb = [ChebyshevInterpolator(kmin, kmax, nk) for nk in nks]
 kinterps_cub = [CubicSplineInterpolator(lingrid(kmin, kmax; length = nk+1); bc = CubicFit()) for nk in nks]
+linterps_cubnu = [CLASSCubicSplineMultipoleInterpolator(lmin, lmax, nl+1) for nl in nls]
+kinterps_cubnu = [LogShiftedCubicSplineWavenumberInterpolator(kmin, kmax, nk+1) for nk in nks]
 Dls_cheb = spectra(linterps_cheb, kinterps_cheb)
 Dls_cub = spectra(linterps_cub, kinterps_cub)
+Dls_cubnu = spectra(linterps_cubnu, kinterps_cubnu)
 Dls_chebint = spectra(linterps_chebint, kinterps_cheb)
 
 kedges = nks[begin:end-1] .+ diff(nks) ./ 2
@@ -323,9 +345,13 @@ p_cheb = heatmap(nks, nls, log10.(l2rel.(Dls_cheb)); xlabel = "number of k-point
 vline!(p_cheb, kedges; color = :black, alpha = 0.2, linewidth = 1, label = nothing)
 hline!(p_cheb, ledges; color = :black, alpha = 0.2, linewidth = 1, label = nothing)
 
-p_cub = heatmap(nks, nls, log10.(l2rel.(Dls_cub)); xlabel = "number of k-points", ylabel = "number of ℓ-points", title = "RMS of rel. err. of Cₗᵀᵀ (cubic spline)", xticks = nks, yticks = nls, colorbar = true, clims = (-6.5, 0.5))
+p_cub = heatmap(nks, nls, log10.(l2rel.(Dls_cub)); xlabel = "number of k-points", ylabel = "number of ℓ-points", title = "RMS of rel. err. of Cₗᵀᵀ (cubic spline, uniform)", xticks = nks, yticks = nls, colorbar = true, clims = (-6.5, 0.5))
 vline!(p_cub, kedges; color = :black, alpha = 0.2, linewidth = 1, label = nothing)
 hline!(p_cub, ledges; color = :black, alpha = 0.2, linewidth = 1, label = nothing)
+
+p_cubnu = heatmap(nks, nls, log10.(l2rel.(Dls_cubnu)); xlabel = "number of k-points", ylabel = "number of ℓ-points", title = "RMS of rel. err. of Cₗᵀᵀ (cubic spline, nonuniform)", xticks = nks, yticks = nls, colorbar = true, clims = (-6.5, 0.5))
+vline!(p_cubnu, kedges; color = :black, alpha = 0.2, linewidth = 1, label = nothing)
+hline!(p_cubnu, ledges; color = :black, alpha = 0.2, linewidth = 1, label = nothing)
 
 p_chebint = heatmap(nks, nls, log10.(l2rel.(Dls_chebint)); xlabel = "number of k-points", ylabel = "number of ℓ-points", title = "RMS of rel. err. of Cₗᵀᵀ (integer Chebyshev)", xticks = nks, yticks = nls, colorbar = true, clims = (-6.5, 0.5))
 vline!(p_chebint, kedges; color = :black, alpha = 0.2, linewidth = 1, label = nothing)
@@ -341,9 +367,10 @@ p = plot(
     plot(p_cheb; left_margin = 8*Plots.mm),
     plot(p_chebint; ylabel = nothing, yticks = nothing),
     plot(p_cub; ylabel = nothing, yticks = nothing),
+    plot(p_cubnu; ylabel = nothing, yticks = nothing),
     colorbar_strip(p_cheb[1][:clims]; left_margin = -2*Plots.mm);
     xrotation = 0, colorbar = nothing,
-    size = (1650, 450), layout = grid(1, 4; widths = [0.33, 0.33, 0.33, 0.01]), bottom_margin = 7*Plots.mm, top_margin = 3*Plots.mm,
+    size = (2200, 450), layout = grid(1, 5; widths = [0.2475, 0.2475, 0.2475, 0.2475, 0.01]), bottom_margin = 7*Plots.mm, top_margin = 3*Plots.mm,
 )
 savefig(p, "papers/paper2_chebyshev/figures/kl.pdf")
 
