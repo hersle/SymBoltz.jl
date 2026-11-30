@@ -1,4 +1,4 @@
-using SymBoltz, Plots, LinearAlgebra, Printf, DataInterpolations
+using SymBoltz, Plots, LinearAlgebra, Printf
 Plots.default(dpi = 96, colorbar = nothing, framestyle = :box, grid = false)
 M = ΛCDM()
 pars = parameters_Planck18(M)
@@ -33,7 +33,14 @@ savefig(pE, "papers/paper2_chebyshev/figures/SE.pdf")
 savefig(pM, "papers/paper2_chebyshev/figures/SM.pdf")
 savefig(pL, "papers/paper2_chebyshev/figures/SL.pdf")
 
-# CLASS-like cubic spline k-interpolation grid of order n (i.e. n+1 points), like `CubicSplineInterpolator(lingrid(xmin, xmax; length = n+1))`.
+# Resample sorted points xs to N points uniform in their cumulative count (linear interpolation in the index)
+function resample(xs, N)
+    js = range(1, length(xs); length = N)
+    is = min.(floor.(Int, js), length(xs) - 1)
+    return @. xs[is] + (js - is) * (xs[is+1] - xs[is])
+end
+
+# CLASS-like cubic spline k-interpolation grid of order n (i.e. n+1 points), like `CubicSplineInterpolator(lingrid(xmin, xmax; length = n+1); bc = CubicFit())`.
 function CLASSCubicSplineWavenumberInterpolator(
     kmin, kmax, n;
     k_step_super = 0.002, k_step_sub = 0.05, k_step_transition = 0.2, k_step_super_reduction = 0.1
@@ -53,10 +60,9 @@ function CLASSCubicSplineWavenumberInterpolator(
     ks[end] = kmax # snap the overshooting last point onto the requested endpoint
 
     # 2) resample native k-grid (down) to N requested k-values
-    cdf = LinearInterpolation(ks, eachindex(ks)) # k as a function of its cumulative count
-    ks = cdf(range(firstindex(ks), lastindex(ks); length = N)) # uniform in cumulative count
+    ks = resample(ks, N)
 
-    return CubicSplineInterpolator(ks)
+    return CubicSplineInterpolator(ks; bc = CubicFit())
 end
 
 function plot_convergence(S, τs, ks_raw; tol = 1e-7, klengths = 16:16:256, kwargs...)
@@ -74,12 +80,12 @@ function plot_convergence(S, τs, ks_raw; tol = 1e-7, klengths = 16:16:256, kwar
         push!(norms_cheb, error(Ss))
 
         # 2) Cubic spline interpolation at uniform k-nodes
-        kgrid_cub = CubicSplineInterpolator(range(ks_raw[begin], ks_raw[end], klength))
+        kgrid_cub = CubicSplineInterpolator(range(ks_raw[begin], ks_raw[end], klength); bc = CubicFit())
         Ss = sources(S, τs, ks_raw, kgrid_cub; tol)
         push!(norms_cub, error(Ss))
 
         # 3) Cubic spline interpolation, but at Chebyshev nodes (to rule out effect of k-point selection)
-        kgrid = CubicSplineInterpolator(kgrid_cheb.xs) # to ascending order
+        kgrid = CubicSplineInterpolator(kgrid_cheb.xs; bc = CubicFit()) # to ascending order
         Ss = sources(S, τs, ks_raw, kgrid; tol)
         push!(norms_cub_at_cheb, error(Ss))
 
@@ -122,8 +128,8 @@ function plot_heatmap_errors(S, τs, ks, kgrid1, kgrid2, kgrid3, kgrid4; xvar = 
     return p1, p2, p3, p4
 end
 kgrid_cheb = ChebyshevInterpolator(1.0, 2000.0, 99)
-kgrid_cub = CubicSplineInterpolator(lingrid(1.0, 2000.0; length = 100))
-kgrid_cubcheb = CubicSplineInterpolator(kgrid_cheb.xs)
+kgrid_cub = CubicSplineInterpolator(lingrid(1.0, 2000.0; length = 100); bc = CubicFit())
+kgrid_cubcheb = CubicSplineInterpolator(kgrid_cheb.xs; bc = CubicFit())
 kgrid_class = CLASSCubicSplineWavenumberInterpolator(1.0, 2000.0, 99)
 pTcheb, pTcub, pTcubcheb, pTclass = plot_heatmap_errors(ST, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", clims = (-5.5,  0.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
 pEcheb, pEcub, pEcubcheb, pEclass = plot_heatmap_errors(SE, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", clims = (-9.5, -3.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
@@ -173,7 +179,7 @@ function plot_time_slice(S, τ, ks_raw, klengths; f = identity, tol = 1e-7, kint
         if kinterpolate == :chebyshev
             kgrid = ChebyshevInterpolator(ks_raw[begin], ks_raw[end], klength - 1; f)
         elseif kinterpolate == :cubic
-            kgrid = CubicSplineInterpolator(lingrid(ks_raw[begin], ks_raw[end]; length = klength); f)
+            kgrid = CubicSplineInterpolator(lingrid(ks_raw[begin], ks_raw[end]; length = klength); f, bc = CubicFit())
         elseif kinterpolate == :equispaced
             @assert f == identity
             kgrid = EquispacedInterpolator(ks_raw[begin], ks_raw[end], klength - 1)
@@ -241,7 +247,7 @@ for mode in [:TT, :EE, :ψψ]
     jl = SphericalBesselCache(ls)
     Cls = spectrum_cmb(mode, sol_cmb, jl) # no interpolation
 
-    jl_cub = SphericalBesselCache(CubicSplineInterpolator(joingrids!(lingrid(2, 10; length=8), lingrid(10, 100; length=9), lingrid(100, 3000; length=55))))
+    jl_cub = SphericalBesselCache(CubicSplineInterpolator(joingrids!(lingrid(2, 10; length=8), lingrid(10, 100; length=9), lingrid(100, 3000; length=55)); bc = CubicFit()))
     jl_cheb = SphericalBesselCache(ChebyshevInterpolator(ls[begin], ls[end], 69))
     jl_piecewise = SphericalBesselCache(PiecewiseInterpolator(ChebyshevInterpolator(2, 10, 5), ChebyshevInterpolator(11, 3000, 63))) # Limber approximation off/on for l ≤ 10 / l ≥ 11
     jl_chebint = SphericalBesselCache(ChebyshevIntegerInterpolator(Int(ls[begin]), Int(ls[end]), 69))
@@ -300,10 +306,10 @@ function spectra(linterps, kinterps)
 end
 
 linterps_cheb = [ChebyshevInterpolator(lmin, lmax, nl) for nl in nls]
-linterps_cub = [CubicSplineInterpolator(lingrid(lmin, lmax; length = nl+1)) for nl in nls]
+linterps_cub = [CubicSplineInterpolator(lingrid(lmin, lmax; length = nl+1); bc = CubicFit()) for nl in nls]
 linterps_chebint = [nl ≤ 110 ? ChebyshevIntegerInterpolator(lmin, lmax, nl) : nothing for nl in nls]
 kinterps_cheb = [ChebyshevInterpolator(kmin, kmax, nk) for nk in nks]
-kinterps_cub = [CubicSplineInterpolator(lingrid(kmin, kmax; length = nk+1)) for nk in nks]
+kinterps_cub = [CubicSplineInterpolator(lingrid(kmin, kmax; length = nk+1); bc = CubicFit()) for nk in nks]
 Dls_cheb = spectra(linterps_cheb, kinterps_cheb)
 Dls_cub = spectra(linterps_cub, kinterps_cub)
 Dls_chebint = spectra(linterps_chebint, kinterps_cheb)
@@ -347,6 +353,6 @@ jl = SphericalBesselCache(ChebyshevIntegerInterpolator(lmin, lmax, 50))
 kinterp = ChebyshevInterpolator(kmin, kmax, 50)
 @time Dls = spectrum_cmb(:TT, prob, jl; kinterp);
 
-jl = SphericalBesselCache(CubicSplineInterpolator(lingrid(lmin, lmax; length = 201)))
-kinterp = CubicSplineInterpolator(lingrid(kmin, kmax; length = 201))
+jl = SphericalBesselCache(CubicSplineInterpolator(lingrid(lmin, lmax; length = 201); bc = CubicFit()))
+kinterp = CubicSplineInterpolator(lingrid(kmin, kmax; length = 201); bc = CubicFit())
 @time Dls = spectrum_cmb(:TT, prob, jl; kinterp);
