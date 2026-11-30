@@ -1,5 +1,5 @@
-import DataInterpolations: CubicSpline, CubicHermiteSpline
-import FastInterpolations: linear_interp, cubic_interp, ExtendExtrap, ZeroCurvBC
+import DataInterpolations: CubicSpline
+import FastInterpolations: linear_interp, cubic_interp, hermite_interp, ExtendExtrap, ZeroCurvBC
 import Symbolics: taylor, operation, sorted_arguments, unwrap
 import Base: identity, replace
 using QuadGK
@@ -140,7 +140,7 @@ function spline(y, ẏ, x)
     dx = diff(x)
     all(diff(x) .< 0) && return spline(reverse(y), reverse(ẏ), reverse(x)) # reverse if monotonically decreasing
     all(diff(x) .> 0) || error("x is not monotonically increasing")
-    return CubicHermiteSpline(ẏ, y, x) # TODO: use PCHIP instead? https://docs.sciml.ai/DataInterpolations/stable/methods/#PCHIP-Interpolation
+    return hermite_interp(x, y, ẏ)
 end
 
 # Spline the unknowns of one or more ODE solutions on common time steps, storing them all in one SVector.
@@ -153,12 +153,12 @@ function spline(sols::ODESolution...)
     N, T = size(us, 1), eltype(us)
     us = collect(vec(reinterpret(reshape, SVector{N, T}, us))) # convert to Vector of SVectors
     dus = collect(vec(reinterpret(reshape, SVector{N, T}, dus)))
-    return CubicHermiteSpline(dus, us, ts; extrapolation = ExtrapolationType.Extension, cache_parameters = true) # TODO: use PCHIP instead? https://docs.sciml.ai/DataInterpolations/stable/methods/#PCHIP-Interpolation
+    return hermite_interp(ts, us, dus; extrap = ExtendExtrap())
 end
 
 function dummyspline(N)
     nans = SVector{N}(zeros(N))
-    return CubicHermiteSpline([nans, nans], [nans, nans], [-floatmax(), floatmax()]) # spans any finite domain in practice
+    return hermite_interp([-floatmax(), floatmax()], [nans, nans], [nans, nans]) # spans any finite domain in practice
 end
 
 # https://github.com/SciML/ModelingToolkit.jl/issues/4202#issuecomment-3799583124
@@ -216,7 +216,7 @@ function mtkcompile_spline(sys::System, vars; splname = :spline, removeics! = re
 
     # Build mapping from variables to spline parameters
     spldummy = dummyspline(length(vars))
-    uprototype = spldummy.u[begin]
+    uprototype = spldummy.y[begin]
     spl, = @parameters $splname::Any
 
     iv = ModelingToolkit.get_iv(sys)

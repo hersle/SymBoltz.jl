@@ -249,7 +249,7 @@ function default_τquad(τi, τrec, τ0; N = 600, A = 20, w = τrec/3)
     u(τ) = τ + A * w * tanh((τ-τrec)/w)
     τf = range(τi, τ0, length = 10_000)
     us = range(u(τi), u(τ0), length = N)
-    τs = CubicHermiteSpline(1 ./ d.(τf), collect(τf), u.(τf))(us) # invert u(τ) with exact derivative dτ/du = 1/d
+    τs = hermite_interp(u.(τf), collect(τf), 1 ./ d.(τf))(us) # invert u(τ) with exact derivative dτ/du = 1/d
     τs[begin], τs[end] = τi, τ0
     ws = step(us) ./ d.(τs)
     ws[begin] /= 2

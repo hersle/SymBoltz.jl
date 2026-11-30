@@ -414,7 +414,7 @@ end
     @test sol(M.g.a, t0) ≈ 1
     @test sol(M.g.a, t0, k) ≈ 1 # go through background spline
     @test sol(M.χ, t0) ≈ 0 atol=1e-20 # ≈0 is equivalent to ==0 without an absolute tolerance
-    @test sol(M.χ, t0, k) ≈ 0 atol=1e-20 # go through background spline
+    @test sol(M.χ, t0, k) ≈ 0 atol=1e-18 # go through background spline (rounds slightly at the nodes)
     @test sol(M.b.κ, t0) ≈ 0 atol=1e-20
     @test sol(M.b.κ, t0, k) ≈ 0 atol=1e-20 # go through background spline
 end
