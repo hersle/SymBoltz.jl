@@ -361,6 +361,31 @@ p = plot(
 )
 savefig(p, "papers/paper2_chebyshev/figures/kl.pdf")
 
+# Convergence of the reference spectrum: change in Cₗ when refining one precision parameter at a time
+# Compute Cₗ directly at validation multipoles (no l-interpolation), with jₗ(x) only up to the largest x = kχ to save memory
+ls_val = unique([2:50; 50:5:200; 200:10:lmax])
+function Dl_val(; kmax = kmax, kinterp = ChebyshevInterpolator(kmin, kmax, 1024), dx = 2π/15, prob = prob, kwargs...)
+    jl = SphericalBesselCache(ls_val; xmax = 1.01*kmax*τ0, dx)
+    return spectrum_cmb(mode, prob, jl; normalization, kinterp, kwargs...)
+end
+Dl_fid = Dl_val()
+Dls_fine = [
+    "Chebyshev k-points (1025 → 2049)" => Dl_val(kinterp = ChebyshevInterpolator(kmin, kmax, 2048)),
+    "kₘₐₓ (2000 → 3000)" => Dl_val(kmax = 3000.0, kinterp = ChebyshevInterpolator(kmin, 3000.0, 1536)),
+    "k-quadrature (Δk = π/2τ₀ → π/4τ₀)" => Dl_val(kquad = SymBoltz.default_kquad(kmin, kmax, τ0; Δk = π/4τ0)),
+    "τ-quadrature (600 → 1200)" => Dl_val(τquad = SymBoltz.default_τquad(τi, τrec, τ0; N = 1200)),
+    "jₗ(x) spacing (2π/15 → 2π/30)" => Dl_val(dx = π/15),
+    "ODE tolerance (10⁻⁵ → 10⁻⁶)" => Dl_val(ptreltol = 1e-6, ptabstol = 1e-6),
+]
+
+p = plot(; xscale = :log10, yscale = :log10, xlabel = "ℓ", ylabel = "relative change in Cₗᵀᵀ", xlims = (2, lmax), xticks = [2, 10, 100, 1000], xformatter = l -> string(round(Int, l)),ylims = (1e-9, 1e-1), yticks = 10.0 .^ (-9:-1), size = (1400, 500), legend_position = :outertop, legend_columns = 4, left_margin = 7*Plots.mm, right_margin = 3*Plots.mm, bottom_margin = 7*Plots.mm) # 1400 px wide like the other full-width figures
+vspan!(p, [2, 50]; color = :gray, alpha = 0.15, label = nothing) # excluded from the error in the (k, ℓ) figure
+vline!(p, [3:9; 20:10:90; 200:100:900; 2000]; color = :black, alpha = 0.1, linewidth = 0.5, label = nothing) # minor grid (Plots' minor ticks assume major ticks a decade apart)
+for (i, (label, Dl)) in enumerate(Dls_fine)
+    plot!(p, ls_val, abs.(Dl ./ Dl_fid .- 1); label, color = i, linewidth = 1.5)
+end
+savefig(p, "papers/paper2_chebyshev/figures/refconv.pdf")
+p
 
 # Benchmark Chebyshev with 50 points vs cubic splines with 200 points
 jl = SphericalBesselCache(ChebyshevIntegerInterpolator(lmin, lmax, 50))
