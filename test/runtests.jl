@@ -1209,6 +1209,12 @@ end
     @test isapprox(y′, sin.(x′); atol = 1e-0)
     @test eltype(CubicSplineInterpolator(1:10; f = log).ys) <: AbstractFloat # integer x, float y
 
+    # cubic spline boundary conditions: natural by default, customizable with bc
+    x = range(0.0, 2.0; length = 20)
+    x′ = range(x[begin], x[end]; length = 1000)
+    @test !(CubicSplineInterpolator(x)(x .^ 3, x′) ≈ x′ .^ 3) # natural spline does not reproduce cubics
+    @test CubicSplineInterpolator(x; bc = CubicFit())(x .^ 3, x′) ≈ x′ .^ 3 # end slopes from a cubic fit do
+
     x = range(0.0, 10.0; length=20)
     interp = LinearInterpolator(x)
     @test eltype(interp) == eltype(x)

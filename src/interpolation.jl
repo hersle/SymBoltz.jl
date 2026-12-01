@@ -1,10 +1,11 @@
 # Interpolators are vectors of nodes x that sample a function, and interpolate in a transformed coordinate y = f(x)
 abstract type AbstractInterpolator{T} <: AbstractVector{T} end
 
-struct CubicSplineInterpolator{T, Y, F} <: AbstractInterpolator{T}
+struct CubicSplineInterpolator{T, Y, F, B} <: AbstractInterpolator{T}
     xs::Vector{T} # points in input domain: x = f⁻¹(y) (e.g. wavenumbers k)
     ys::Vector{Y} # points in interpolation domain: y = f(x)
     f::F
+    bc::B # boundary condition: ZeroCurvBC() (natural), CubicFit() or QuadraticFit()
 end
 
 struct LinearInterpolator{T, Y, F} <: AbstractInterpolator{T}
@@ -27,11 +28,11 @@ struct PiecewiseInterpolator{T, P <: Tuple} <: AbstractInterpolator{T}
     iranges::Vector{UnitRange{Int}} # index range into xs for each piece
 end
 
-function CubicSplineInterpolator(xs; f = identity)
+function CubicSplineInterpolator(xs; f = identity, bc = ZeroCurvBC())
     issorted(xs) || throw(ArgumentError("Input points must be sorted in ascending order"))
     xs = collect(xs) # to array
     ys = f.(xs)
-    return CubicSplineInterpolator(xs, ys, f)
+    return CubicSplineInterpolator(xs, ys, f, bc)
 end
 
 function LinearInterpolator(xs; f = identity)
@@ -145,7 +146,7 @@ function barycentric(ys, ws, vals, y)
 end
 
 # Interpolating function of y = f(x) through values vals at the nodes
-interpolant(interp::CubicSplineInterpolator, vals) = cubic_interp(interp.ys, vals; bc = ZeroCurvBC())
+interpolant(interp::CubicSplineInterpolator, vals) = cubic_interp(interp.ys, vals; bc = interp.bc)
 interpolant(interp::LinearInterpolator, vals) = length(vals) == 1 ? Returns(vals[begin]) : linear_interp(interp.ys, vals) # constant with one node
 interpolant(interp::BarycentricInterpolator, vals) = y -> barycentric(interp.ys, interp.ws, vals, y)
 
@@ -208,7 +209,7 @@ end
 interpolate(interp::AbstractInterpolator, vals, x) = interp(vals, x)
 interpolate(xs::AbstractVector, vals, x) = interpolate(CubicSplineInterpolator(xs), vals, x) # use cubic splines when only passing an array
 
-Base.show(io::IO, interp::CubicSplineInterpolator) = print(io, "Cubic spline interpolator: type = $(eltype(interp)), domain = $(extrema(interp)), order = $(order(interp))")
+Base.show(io::IO, interp::CubicSplineInterpolator) = print(io, "Cubic spline interpolator: type = $(eltype(interp)), domain = $(extrema(interp)), order = $(order(interp)), bc = $(interp.bc)")
 Base.show(io::IO, interp::LinearInterpolator) = print(io, "Linear interpolator: type = $(eltype(interp)), domain = $(extrema(interp)), order = $(order(interp))")
 Base.show(io::IO, interp::BarycentricInterpolator) = print(io, "Barycentric polynomial interpolator: type = $(eltype(interp)), domain = $(extrema(interp)), order = $(order(interp))")
 Base.show(io::IO, interp::PiecewiseInterpolator) = print(io, "Piecewise interpolator: type = $(eltype(interp)), domain = $(join(extrema.(interp.pieces), " + ")), order = $(join(order.(interp.pieces), " + "))")
