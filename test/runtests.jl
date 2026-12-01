@@ -414,7 +414,7 @@ end
     @test sol(M.g.a, t0) ≈ 1
     @test sol(M.g.a, t0, k) ≈ 1 # go through background spline
     @test sol(M.χ, t0) ≈ 0 atol=1e-20 # ≈0 is equivalent to ==0 without an absolute tolerance
-    @test sol(M.χ, t0, k) ≈ 0 atol=1e-20 # go through background spline
+    @test sol(M.χ, t0, k) ≈ 0 atol=1e-18 # go through background spline (rounds slightly at the nodes)
     @test sol(M.b.κ, t0) ≈ 0 atol=1e-20
     @test sol(M.b.κ, t0, k) ≈ 0 atol=1e-20 # go through background spline
 end
@@ -1208,6 +1208,12 @@ end
     @test all(interpolate(x, sin.(x), x′) .== y′) # should fall exactly back to cubic spline interpolation
     @test isapprox(y′, sin.(x′); atol = 1e-0)
     @test eltype(CubicSplineInterpolator(1:10; f = log).ys) <: AbstractFloat # integer x, float y
+
+    # cubic spline boundary conditions: natural by default, customizable with bc
+    x = range(0.0, 2.0; length = 20)
+    x′ = range(x[begin], x[end]; length = 1000)
+    @test !(CubicSplineInterpolator(x)(x .^ 3, x′) ≈ x′ .^ 3) # natural spline does not reproduce cubics
+    @test CubicSplineInterpolator(x; bc = CubicFit())(x .^ 3, x′) ≈ x′ .^ 3 # end slopes from a cubic fit do
 
     x = range(0.0, 10.0; length=20)
     interp = LinearInterpolator(x)
