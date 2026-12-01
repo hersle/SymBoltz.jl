@@ -1,4 +1,3 @@
-using DataInterpolations
 using MatterPower
 using TwoFAST
 

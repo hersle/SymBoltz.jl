@@ -1,5 +1,4 @@
 using Bessels: besselj!, sphericalbesselj
-using DataInterpolations
 using MatterPower
 using ForwardDiff
 

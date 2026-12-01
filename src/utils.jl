@@ -1,5 +1,4 @@
-import DataInterpolations: CubicSpline
-import FastInterpolations: linear_interp, cubic_interp, hermite_interp, ExtendExtrap, CubicFit, QuadraticFit, ZeroCurvBC
+import FastInterpolations: linear_interp, cubic_interp, hermite_interp, ExtendExtrap, DerivOp, CubicFit, QuadraticFit, ZeroCurvBC
 import Symbolics: taylor, operation, sorted_arguments, unwrap
 import Base: identity, replace
 using QuadGK
@@ -133,7 +132,9 @@ function spline(y, x)
     dx[end] == 0 && return spline(y[begin:end-1], x[begin:end-1]) # endpoints are duplicated when ODE solver ends with callback; in that case remove it
     all(diff(x) .< 0) && return spline(reverse(y), reverse(x)) # reverse if monotonically decreasing
     all(diff(x) .> 0) || error("x is not monotonically increasing")
-    return CubicSpline(y, x; extrapolation = ExtrapolationType.Linear)
+    s = cubic_interp(x, y; bc = ZeroCurvBC())
+    ẏ1, ẏ2 = s(x[begin]; deriv = DerivOp(1)), s(x[end]; deriv = DerivOp(1))
+    return x′ -> x′ < x[begin] ? y[begin] + ẏ1 * (x′ - x[begin]) : x′ > x[end] ? y[end] + ẏ2 * (x′ - x[end]) : s(x′) # extrapolate linearly
 end
 
 function spline(y, ẏ, x)
