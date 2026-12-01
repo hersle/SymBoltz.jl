@@ -91,7 +91,11 @@ function plot_convergence(S, τs, ks_raw; tol = 1e-7, klengths = 16:16:256, kwar
     norms_cub_at_cheb = Float64[]
     norms_class = Float64[]
     norms_logshift = Float64[]
-    error(Ss, p = 2) = norm(Ss .- Ss_raw, p) / length(Ss)^(1/p)
+    # RMS error as trapezoid integral over k and log(a) (not equal weight per adaptive time step)
+    lnas = sol(log(M.g.a), τs)
+    quadt = TrapezoidalQuadrature(lnas)
+    quadk = TrapezoidalQuadrature(ks_raw)
+    error(Ss) = sqrt(quadt([quadk(abs2.(row), ks_raw[begin], ks_raw[end]) for row in eachrow(Ss .- Ss_raw)], lnas[begin], lnas[end]) / ((lnas[end] - lnas[begin]) * (ks_raw[end] - ks_raw[begin])))
     for klength in klengths
         # 1) Chebyshev interpolation at chebyshev k-nodes
         korder = klength - 1
