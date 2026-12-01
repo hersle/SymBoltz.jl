@@ -1,5 +1,5 @@
 using SymBoltz, Plots, LinearAlgebra, Printf, Statistics
-Plots.default(dpi = 96, colorbar = nothing, framestyle = :box, grid = false)
+Plots.default(dpi = 96, colorbar = nothing, framestyle = :box, grid = false, guidefontsize = 12, tickfontsize = 10, legendfontsize = 10)
 M = ΛCDM()
 pars = parameters_Planck18(M)
 prob = CosmologyProblem(M, pars)
@@ -24,10 +24,10 @@ STtitle = "k⋅χ⋅Sᵀ(τ,k)"
 SEtitle = "(k⋅χ)²⋅Sᴱ(τ,k)"
 SMtitle = "Sᴹ(τ,k)"
 SLtitle = "Sᴸ(τ,k)"
-pT = surface(sol, log10(M.g.a), M.k, ST; ylabel = "k / (H₀/c)", xlims = (-3.2, -2.8), ylims = (0, 2000), zticks = nothing, zlabel = nothing, title = STtitle, cam = (40, 25), seriescolor = :plasma, size = (500, 500), margin = -10*Plots.mm)
-pE = surface(sol, log10(M.g.a), M.k, SE; ylabel = "k / (H₀/c)", xlims = (-3.2, -2.8), ylims = (0, 2000), zticks = nothing, zlabel = nothing, title = SEtitle, cam = (40, 25), seriescolor = :plasma, size = (500, 500), margin = -10*Plots.mm)
-pM = surface(sol, log10(M.g.a), M.k, SM; ylabel = "k / (H₀/c)", xlims = (-2.5, 0), ylims = (0, 2000), zticks = nothing, zlabel = nothing, title = SMtitle, cam = (40, 25), seriescolor = :plasma, size = (500, 500), margin = -10*Plots.mm)
-pL = surface(sol, log10(M.g.a), M.k, SL; ylabel = "k / (H₀/c)", xlims = (-5, 0), zticks = nothing, zlabel = nothing, title = SLtitle, cam = (40, 25), seriescolor = :plasma, size = (500, 500), margin = -10*Plots.mm)
+pT = surface(sol, log10(M.g.a), M.k, ST; ylabel = "k / (H₀/c)", yticks = 500:500:2000, xlims = (-3.2, -2.8), xticks = -3.2:0.1:-2.8, ylims = (0, 2000), zticks = nothing, zlabel = nothing, title = STtitle, cam = (40, 25), framestyle = :box, seriescolor = :plasma, size = (500, 500), margin = -15*Plots.mm, tickfontsize = 14, guidefontsize = 16, titlefontsize = 18)
+pE = surface(sol, log10(M.g.a), M.k, SE; ylabel = "k / (H₀/c)", yticks = 500:500:2000, xlims = (-3.2, -2.8), xticks = -3.2:0.1:-2.8, ylims = (0, 2000), zticks = nothing, zlabel = nothing, title = SEtitle, cam = (40, 25), framestyle = :box, seriescolor = :plasma, size = (500, 500), margin = -15*Plots.mm, tickfontsize = 14, guidefontsize = 16, titlefontsize = 18)
+pM = surface(sol, log10(M.g.a), M.k, SM; ylabel = "k / (H₀/c)", yticks = 500:500:2000, xlims = (-2.5, 0), xticks = -2.5:0.5:0, ylims = (0, 2000), zticks = nothing, zlabel = nothing, title = SMtitle, cam = (40, 25), framestyle = :box, seriescolor = :plasma, size = (500, 500), margin = -15*Plots.mm, tickfontsize = 14, guidefontsize = 16, titlefontsize = 18)
+pL = surface(sol, log10(M.g.a), M.k, SL; ylabel = "k / (H₀/c)", yticks = 500:500:2000, xlims = (-5, 0), xticks = -5:1:0, ylims = (0, 2000), zticks = nothing, zlabel = nothing, title = SLtitle, cam = (40, 25), framestyle = :box, seriescolor = :plasma, size = (500, 500), margin = -15*Plots.mm, tickfontsize = 14, guidefontsize = 16, titlefontsize = 18)
 savefig(pT, "papers/paper2_chebyshev/figures/ST.pdf")
 savefig(pE, "papers/paper2_chebyshev/figures/SE.pdf")
 savefig(pM, "papers/paper2_chebyshev/figures/SM.pdf")
@@ -78,11 +78,11 @@ function plot_convergence(S, τs, ks_raw; tol = 1e-7, klengths = 16:16:256, kwar
     norms_cub_at_cheb = Float64[]
     norms_class = Float64[]
     norms_logshift = Float64[]
-    # RMS error as trapezoid integral over k and log(a) (not equal weight per adaptive time step)
+    # L² error as trapezoid integral over k and log(a) (not equal weight per adaptive time step)
     lnas = sol(log(M.g.a), τs)
     quadt = TrapezoidalQuadrature(lnas)
     quadk = TrapezoidalQuadrature(ks_raw)
-    error(Ss) = sqrt(quadt([quadk(abs2.(row), ks_raw[begin], ks_raw[end]) for row in eachrow(Ss .- Ss_raw)], lnas[begin], lnas[end]) / ((lnas[end] - lnas[begin]) * (ks_raw[end] - ks_raw[begin])))
+    error(Ss) = sqrt(quadt([quadk(abs2.(row), ks_raw[begin], ks_raw[end]) for row in eachrow(Ss .- Ss_raw)], lnas[begin], lnas[end]))
     for klength in klengths
         # 1) Chebyshev interpolation at chebyshev k-nodes
         kgrid_cheb = ChebyshevInterpolator(ks_raw[begin], ks_raw[end], klength - 1)
@@ -116,15 +116,17 @@ pE = plot_convergence(SE, τs[begin:end-1], lingrid(1, 2500; length = 500); ytic
 pM = plot_convergence(SM, τs[begin:end-1], lingrid(1, 2500; length = 500); yticks = 10.0 .^ (-6:0))
 pL = plot_convergence(SL, τs[begin:end-1], lingrid(1, 2500; length = 500); yticks = 10.0 .^ (-9:0))
 
-# Plot in one figure
+# Plot in one figure, with a shared legend in an empty subplot on top
+plegend = plot(fill(NaN, 1, 5); label = permutedims(pT.series_list .|> s -> s[:label]), marker = :circle, framestyle = :none, ticks = nothing, legend_position = :top, legend_columns = 3, legendfontsize = 9)
+kw = (xticks = 0:64:256, xlims = (-16, 272), xlabel = "number of k-points", yticks = 10.0 .^ (-10:10), ylabel = nothing, legend = nothing) # only on the panels, or the legend subplot reserves space for them and widens the first panel
 p = plot(
-    plot(pT; title = STtitle, ylabel = "error", left_margin = 7*Plots.mm),
-    plot(pE; title = SEtitle, ylabel = nothing, legend = nothing),
-    plot(pM; title = SMtitle, ylabel = nothing, legend = nothing),
-    plot(pL; title = SLtitle, ylabel = nothing, legend = nothing);
-    xticks = 32:32:256, xlabel = "number of interpolation points",
-    bottom_margin = 7*Plots.mm, top_margin = 3*Plots.mm,
-    size = (1400, 325), layout = (1, 4), yticks = 10.0 .^ (-10:10),
+    plegend,
+    plot(pT; title = STtitle, kw..., ylabel = "error", left_margin = 5*Plots.mm),
+    plot(pE; title = SEtitle, kw...),
+    plot(pM; title = SMtitle, kw...),
+    plot(pL; title = SLtitle, kw...);
+    bottom_margin = 4*Plots.mm, right_margin = 2*Plots.mm,
+    size = (1000, 420), layout = @layout([a{0.17h}; grid(1, 4)]),
 )
 savefig(p, "papers/paper2_chebyshev/figures/conv.pdf")
 
@@ -146,51 +148,50 @@ kgrid_cheb = ChebyshevInterpolator(1.0, 2000.0, 100 - 1)
 kgrid_cub = CubicSplineInterpolator(lingrid(1.0, 2000.0; length = 100); bc = CubicFit())
 kgrid_cubcheb = CubicSplineInterpolator(kgrid_cheb.xs; bc = CubicFit())
 kgrid_class = CLASSCubicSplineWavenumberInterpolator(1.0, 2000.0, 100)
-pTcheb, pTcub, pTcubcheb, pTclass = plot_heatmap_errors(ST, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", clims = (-5.5,  0.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
-pEcheb, pEcub, pEcubcheb, pEclass = plot_heatmap_errors(SE, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", clims = (-9.5, -3.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
-pMcheb, pMcub, pMcubcheb, pMclass = plot_heatmap_errors(SM, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", clims = (-5.5,  0.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
-pLcheb, pLcub, pLcubcheb, pLclass = plot_heatmap_errors(SL, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", clims = (-8.5, -2.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
+pTcheb, pTcub, pTcubcheb, pTclass = plot_heatmap_errors(ST, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", yticks = 500:500:2000, clims = (-5.5,  0.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
+pEcheb, pEcub, pEcubcheb, pEclass = plot_heatmap_errors(SE, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", yticks = 500:500:2000, clims = (-9.5, -3.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
+pMcheb, pMcub, pMcubcheb, pMclass = plot_heatmap_errors(SM, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", yticks = 500:500:2000, clims = (-5.5,  0.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
+pLcheb, pLcub, pLcubcheb, pLclass = plot_heatmap_errors(SL, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", yticks = 500:500:2000, clims = (-8.5, -2.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
 
 # fake a colorbar strip with a gradient heatmap, since GR doesn't render colorbar=:top
-function colorbar_strip(clims; n = 512, title = "", kw...)
+function colorbar_strip(clims; n = 512, title = "", kw...) # title as mirrored xlabel, closer to the strip
     xs = range(clims[1], clims[2]; length = n) # log10(error) values, used for coloring
-    xticks = 10.0 .^ (ceil(Int, clims[1]):floor(Int, clims[2])) # one tick per decade
-    return heatmap(10.0 .^ xs, [0], reshape(xs, 1, n); clims, xscale = :log10, xticks, colorbar = false, yticks = nothing, ylabel = "", xlabel = "", title, framestyle = :box, xmirror = true, kw...)
+    xticks = 10.0 .^ (ceil(Int, clims[1]):2:floor(Int, clims[2])) # one tick per two decades
+    return heatmap(10.0 .^ xs, [0], reshape(xs, 1, n); clims, xscale = :log10, xticks, colorbar = false, yticks = nothing, ylabel = "", xlabel = title, xguidefontsize = 14, framestyle = :box, xmirror = true, kw...)
 end
 p = plot(
-    colorbar_strip(pTcheb[1][:clims]; title = "$STtitle", yticks = ([0], ["error"]), ytickfontsize = 9, top_margin = 3*Plots.mm),
+    colorbar_strip(pTcheb[1][:clims]; title = "$STtitle", yticks = ([0], ["error"]), ytickfontsize = 12),
     colorbar_strip(pEcheb[1][:clims]; title = "$SEtitle"),
     colorbar_strip(pMcheb[1][:clims]; title = "$SMtitle"),
     colorbar_strip(pLcheb[1][:clims]; title = "$SLtitle"),
     plot(pTcheb; xlabel = nothing, xticks = nothing, ylabel = "k / (H₀/c)", title = "", left_margin = 6*Plots.mm),
     plot(pEcheb; xlabel = nothing, xticks = nothing, yticks = nothing, ylabel = nothing, title = ""),
     plot(pMcheb; xlabel = nothing, xticks = nothing, yticks = nothing, ylabel = nothing, title = ""),
-    plot(pLcheb; xlabel = nothing, xticks = nothing, yticks = ([1000], ["Chebyshev polynomials"]), yrotation = -90, ymirror = true, ytickfontsize = 9, title = ""),
+    plot(pLcheb; xlabel = nothing, xticks = nothing, ylabel = nothing, yticks = ([1000], ["Chebyshev"]), yrotation = -90, ymirror = true, ytickfontsize = 12, title = ""),
     plot(pTcub; xlabel = nothing, xticks = nothing, ylabel = "k / (H₀/c)", title = ""),
     plot(pEcub; xlabel = nothing, xticks = nothing, yticks = nothing, ylabel = nothing, title = ""),
     plot(pMcub; xlabel = nothing, xticks = nothing, yticks = nothing, ylabel = nothing, title = ""),
-    plot(pLcub; xlabel = nothing, xticks = nothing, ylabel = nothing, yticks = ([1000], ["cubic splines (equispaced)"]), yrotation = -90, ymirror = true, ytickfontsize = 9, title = ""),
+    plot(pLcub; xlabel = nothing, xticks = nothing, ylabel = nothing, yticks = ([1000], ["cubic (uniform)"]), yrotation = -90, ymirror = true, ytickfontsize = 12, title = ""),
     plot(pTcubcheb; xlabel = nothing, xticks = nothing, ylabel = "k / (H₀/c)", title = ""),
     plot(pEcubcheb; xlabel = nothing, xticks = nothing, yticks = nothing, ylabel = nothing, title = ""),
     plot(pMcubcheb; xlabel = nothing, xticks = nothing, yticks = nothing, ylabel = nothing, title = ""),
-    plot(pLcubcheb; xlabel = nothing, xticks = nothing, ylabel = nothing, yticks = ([1000], ["cubic splines (Chebyshev grid)"]), yrotation = -90, ymirror = true, ytickfontsize = 9, title = ""),
+    plot(pLcubcheb; xlabel = nothing, xticks = nothing, ylabel = nothing, yticks = ([1000], ["cubic (Cheb.)"]), yrotation = -90, ymirror = true, ytickfontsize = 12, title = ""),
     plot(pTclass; ylabel = "k / (H₀/c)", title = ""),
     plot(pEclass; ylabel = nothing, yticks = nothing, title = "", bottom_margin = 5*Plots.mm),
     plot(pMclass; ylabel = nothing, yticks = nothing, title = ""),
-    plot(pLclass; ylabel = nothing, yticks = ([1000], ["cubic splines (CLASS grid)"]), yrotation = -90, ymirror = true, ytickfontsize = 9, title = "");
-    yguidefontsize = 9, xguidefontsize = 9,
-    colorbar = false, layout = grid(5, 4; heights = [0.02, 0.245, 0.245, 0.245, 0.245]), size = (1400, 950), margin = -0.75*Plots.mm
+    plot(pLclass; ylabel = nothing, yticks = ([1000], ["cubic (CLASS)"]), yrotation = -90, ymirror = true, ytickfontsize = 12, title = "");
+    colorbar = false, layout = grid(5, 4; heights = [0.02, 0.245, 0.245, 0.245, 0.245]), size = (1000, 820), margin = -0.75*Plots.mm
 )
 savefig(p, "papers/paper2_chebyshev/figures/heaterr.pdf")
 p
 
-function plot_time_slice(S, τ, ks_raw, klengths; f = identity, tol = 1e-7, kinterpolate = :chebyshev, yerrlims = (1e-10, 1e0), kwargs...)
+function plot_time_slice!(p, j, S, τ, ks_raw, klengths; f = identity, tol = 1e-7, kinterpolate = :chebyshev, yerrlims = (1e-10, 1e0), kwargs...)
+    s1, s2 = j, 3 + j # function and error subplots
+    yformatter = j == 1 ? :auto : _ -> "" # shared y-axes, so only label the leftmost
+    left_margin = j == 1 ? :match : -3*Plots.mm # less whitespace between panels
     Ss_raw = sources(S, [τ], ks_raw; tol)[1, :] # slice in time
-    margin = 3*Plots.mm
-    title = "$S, z(τ) = $(Int(round(sol(M.g.z, τ))))"
-    p = plot(ks_raw, Ss_raw; title, label = "$(length(ks_raw)) solved k-modes", color = :black, linewidth = 4, size = (600, 500), layout = grid(2, 1, heights=[0.75, 0.25]), link = :x, margin)
-    for (color, klength) in enumerate(klengths)
-        label = "$klength interpolation k-points"
+    plot!(p, ks_raw, Ss_raw; color = :black, linewidth = 4, subplot = s1, left_margin)
+    for (color, klength) in enumerate(klengths) # same color for same klength in all panels
         if kinterpolate == :chebyshev
             kgrid = ChebyshevInterpolator(ks_raw[begin], ks_raw[end], klength - 1; f)
         elseif kinterpolate == :cubic
@@ -202,17 +203,20 @@ function plot_time_slice(S, τ, ks_raw, klengths; f = identity, tol = 1e-7, kint
             throw(ArgumentError("Unknown k-interpolation method $kinterpolate"))
         end
         Ss = sources(S, [τ], ks_raw, kgrid; tol)[1, :] # slice in time
-        plot!(p, ks_raw, Ss; color, label, xformatter = _ -> "", bottom_margin = -5*Plots.mm, top_margin = -1*Plots.mm, subplot = 1, kwargs...)
-        plot!(p, ks_raw, abs.(Ss .- Ss_raw); color, xlabel = "k / (H₀/c)", ylabel = "error", yscale = :log10, label = nothing, ylims = yerrlims, yticks = 10.0 .^ (-8:8), subplot = 2)
+        plot!(p, ks_raw, Ss; color, xformatter = _ -> "", yformatter, subplot = s1, kwargs...)
+        plot!(p, ks_raw, abs.(Ss .- Ss_raw); color, xlabel = "k / (H₀/c)", ylabel = j == 1 ? "error" : "", yformatter, yscale = :log10, ylims = yerrlims, yticks = 10.0 .^ (-8:4:-4), subplot = s2, left_margin, top_margin = -5*Plots.mm)
     end
     return p
 end
-pcheb = plot_time_slice(1e-5*ST, τrec, lingrid(1, 2000; length = 500), 20:20:100; kinterpolate = :chebyshev, yerrlims = (1e-9, 1e0), ylims = (-1.3, 1.3), legend_position = :topright, title = "10⁻⁵⋅$STtitle") # at recombination (peak of visibility function)
-pcub = plot_time_slice(1e-5*ST, τrec, lingrid(1, 2000; length = 500), [20:20:100; 200:100:400]; kinterpolate = :cubic, yerrlims = (1e-9, 1e0), ylims = (-1.3, 1.3), legend_position = :topright, title = "10⁻⁵⋅$STtitle")
-pequi = plot_time_slice(1e-5*ST, τrec, lingrid(1, 2000; length = 500), 20:20:60; kinterpolate = :equispaced, yerrlims = (1e-9, 1e0), ylims = (-1.3, 1.3), legend_position = :topright, title = "10⁻⁵⋅$STtitle")
-savefig(pcheb, "papers/paper2_chebyshev/figures/reccheb.pdf")
-savefig(pcub, "papers/paper2_chebyshev/figures/reccub.pdf")
-savefig(pequi, "papers/paper2_chebyshev/figures/recequi.pdf")
+# one figure with functions in the top row, errors in the bottom row and a shared legend in an empty subplot to the right
+klengths = [20:20:100; 200:100:400]
+p = plot(; layout = @layout([grid(2, 3; heights = [0.7, 0.3]) a{0.11w}]), size = (1000, 340), titlefontsize = 12, legend = nothing, link = :x, bottom_margin = 2*Plots.mm)
+plot!(p, fill(NaN, 1, 1 + length(klengths)); subplot = 7, framestyle = :none, ticks = nothing, legend_position = :left,
+    label = permutedims(["500 k-points";["$klength k-points" for klength in klengths]]), color = permutedims([:black; 1:length(klengths)]), linewidth = permutedims([2; ones(length(klengths))]))
+for (j, (kinterpolate, title, n)) in enumerate([(:equispaced, "equispaced polynomial", 3), (:chebyshev, "Chebyshev polynomial", 5), (:cubic, "equispaced cubic spline", 8)])
+    plot_time_slice!(p, j, 1e-5*ST, τrec, lingrid(1, 2000; length = 500), klengths[1:n]; kinterpolate, yerrlims = (1e-9, 1e0), ylims = (-1.3, 1.3), yticks = -1:0.5:1, title, ylabel = j == 1 ? "10⁻⁵⋅$STtitle" : "") # at recombination (peak of visibility function)
+end
+savefig(p, "papers/paper2_chebyshev/figures/rec.pdf")
 
 # Chebyshev coefficients cₘ (up to sign) of the interpolant through values fs at the Chebyshev points of the 2nd kind, by a DCT-I
 function chebcoeffs(fs)
@@ -231,7 +235,7 @@ function plot_chebyshev_coefficients(S, τ, kgrid; tols = 1e-7, kwargs...)
         Ss = sources(S, [τ], kgrid.xs; tol)[1, :] # values at the nodes
         ns = 0:order(kgrid)
         cs = abs.(chebcoeffs(Ss))
-        plot!(p, ns, cs; label = @sprintf("perturbation ODE tolerance = %.0e", tol), kwargs...)
+        plot!(p, ns, cs; label = @sprintf("ODE tol. %.0e", tol), kwargs...)
     end
     return p
 end
@@ -243,12 +247,12 @@ pL = plot_chebyshev_coefficients(SL, τ0, kgrid; tols = [1e-3, 1e-4, 1e-5, 1e-6,
 
 # Merge to one figure
 p = plot(
-    plot(pT; title = "$STtitle, z(τ) = $(Int(round(sol(M.g.z, τrec))))", ylims = (1e-6, 1e5), ylabel = "|cₘ|", legend = nothing, left_margin = 7*Plots.mm),
-    plot(pE; title = "$SEtitle, z(τ) = $(Int(round(sol(M.g.z, τrec))))", ylims = (1e-10, 1e1), ylabel = nothing, legend = nothing),
-    plot(pM; title = "$SMtitle, z(τ) = $(Int(round(sol(M.g.z, τ0))))", ylims = (1e-7, 1e4), ylabel = nothing, legend = nothing),
-    plot(pL; title = "$SLtitle, z(τ) = $(Int(round(sol(M.g.z, τ0))))", ylims = (1e-11, 1e0), ylabel = nothing);
-    xlims = (0, 300), xticks = 0:50:500,
-    size = (1400, 400), layout = (1, 4), top_margin = 3*Plots.mm, bottom_margin = 7*Plots.mm, link = :y,
+    plot(pT; title = "$STtitle\n(z = $(Int(round(sol(M.g.z, τrec)))))", ylims = (1e-6, 1e5), ylabel = "|cₘ|", legend = nothing, left_margin = 7*Plots.mm),
+    plot(pE; title = "$SEtitle\n(z = $(Int(round(sol(M.g.z, τrec)))))", ylims = (1e-10, 1e1), ylabel = nothing, legend = nothing),
+    plot(pM; title = "$SMtitle\n(z = $(Int(round(sol(M.g.z, τ0)))))", ylims = (1e-7, 1e4), ylabel = nothing, legend_position = :topright, legendfontsize = 9),
+    plot(pL; title = "$SLtitle\n(z = $(Int(round(sol(M.g.z, τ0)))))", ylims = (1e-11, 1e0), ylabel = nothing, legend = nothing);
+    xlims = (0, 300), xticks = 0:100:300,
+    size = (1000, 360), layout = (1, 4), top_margin = 3*Plots.mm, bottom_margin = 7*Plots.mm, link = :y,
 )
 savefig("papers/paper2_chebyshev/figures/coeffs.pdf")
 
@@ -257,7 +261,12 @@ solve_cmb(kinterp) = solve(prob, kinterp; ptsaveat = bgsol -> SymBoltz.default_t
 
 # l-interpolation
 ls = unique([2.0:1.0:50.0; 50.0:5.0:200.0; 200.0:10.0:3000.0]) # every 1/5/10-th l
-for mode in [:TT, :EE, :ψψ]
+# one figure with a shared legend in an empty subplot on top, spectra in the middle row and errors in the bottom row
+p = plot(; layout = @layout([a{0.1h}; grid(2, 3; heights = [0.65, 0.35])]), size = (1000, 460), legend = nothing, bottom_margin = 2*Plots.mm)
+plot!(p, fill(NaN, 1, 6); subplot = 1, framestyle = :none, ticks = nothing, legend_position = :top, legend_columns = 3,
+    label = ["no interpolation" "cubic spline" "Chebyshev" "piecewise Chebyshev" "integer-rounded Chebyshev" "Limber approximation (ℓ ≥ 11)"],
+    color = [:black 1 2 3 4 :gray], linewidth = [2 1 1 1 1 1], linestyle = [:solid :solid :solid :solid :solid :dash])
+for (j, mode) in enumerate([:TT, :EE, :ψψ])
     sol_cmb = solve_cmb(SymBoltz.default_kgrid(cmb = mode))
     jl = SphericalBesselCache(ls)
     Cls = spectrum_cmb(mode, sol_cmb, jl) # no interpolation
@@ -271,24 +280,24 @@ for mode in [:TT, :EE, :ψψ]
     Cls_piecewise = spectrum_cmb(mode, sol_cmb, jl_piecewise, ls)
     Cls_chebint = spectrum_cmb(mode, sol_cmb, jl_chebint, ls)
 
-    p = begin
-        n = mode == :ψψ ? 2 : 1
-        ylabel = "10⁹ " * Dict(:TT => "l (l+1) Cₗᵀᵀ", :EE => "l (l+1) Cₗᴱᴱ", :ψψ => "l²(l+1)² Cₗᴸᴸ")[mode]
-        legend_position = mode == :TT ? :topleft : nothing
-        plot(; xscale = :log10, layout = grid(2, 1; heights = [0.75, 0.25]), size = (600, 500), link = :x, legend_position)
-        plot!(ls, @. 1e9 * Cls * ls^n * (ls + 1)^n; color = :black, linewidth = 2, label = "no interpolation: $(length(ls)) points", ylabel, subplot = 1, xformatter = _ -> "")
-        plot!(ls, @. 1e9 * Cls_cub * ls^n * (ls + 1)^n; color = 1, label = "cubic spline: $(length(jl_cub.l)) points", subplot = 1)
-        plot!(ls, @. 1e9 * Cls_cheb * ls^n * (ls + 1)^n; color = 2, label = "Chebyshev: $(length(jl_cheb.l)) points", subplot = 1)
-        plot!(ls, @. 1e9 * Cls_piecewise * ls^n * (ls + 1)^n; color = 3, label = "Piecewise Chebyshev: $(length(jl_piecewise.l)) points", subplot = 1)
-        plot!(ls, @. 1e9 * Cls_chebint * ls^n * (ls + 1)^n; color = 4, label = "Integer-rounded Chebyshev: $(length(jl_chebint.l)) points", subplot = 1)
-        plot!(ls, @. max(abs(Cls_cub / Cls - 1), 1e-99); color = 1, yscale = :log10, ylims = (1e-8, 1e0), label = nothing, ylabel = "rel. err.", subplot = 2, xlabel = "l", top_margin = -5*Plots.mm)
-        plot!(ls, @. max(abs(Cls_cheb / Cls - 1), 1e-99); color = 2, label = nothing, subplot = 2)
-        plot!(ls, @. max(abs(Cls_piecewise / Cls - 1), 1e-99); color = 3, label = nothing, subplot = 2)
-        plot!(ls, @. max(abs(Cls_chebint / Cls - 1), 1e-99); color = 4, label = nothing, subplot = 2)
+    n = mode == :ψψ ? 2 : 1
+    s1, s2 = 1 + j, 4 + j # spectrum and error subplots
+    ylabel = "10⁹ " * Dict(:TT => "ℓ(ℓ+1) Cₗᵀᵀ", :EE => "ℓ(ℓ+1) Cₗᴱᴱ", :ψψ => "ℓ²(ℓ+1)² Cₗᴸᴸ")[mode]
+    if mode == :ψψ # mark Limber approximation for l ≥ 11 (in the background)
+        vline!(p, [11]; color = :gray, linestyle = :dash, subplot = s1)
+        vline!(p, [11]; color = :gray, linestyle = :dash, subplot = s2)
     end
-    fname = Dict(:TT => "TT", :EE => "EE", :ψψ => "LL")[mode]
-    savefig(p, "papers/paper2_chebyshev/figures/cmb$fname.pdf")
+    plot!(p, ls, @. 1e9 * Cls * ls^n * (ls + 1)^n; color = :black, linewidth = 2, ylabel, xscale = :log10, subplot = s1, xformatter = _ -> "")
+    plot!(p, ls, @. 1e9 * Cls_cub * ls^n * (ls + 1)^n; color = 1, subplot = s1)
+    plot!(p, ls, @. 1e9 * Cls_cheb * ls^n * (ls + 1)^n; color = 2, subplot = s1)
+    plot!(p, ls, @. 1e9 * Cls_piecewise * ls^n * (ls + 1)^n; color = 3, subplot = s1)
+    plot!(p, ls, @. 1e9 * Cls_chebint * ls^n * (ls + 1)^n; color = 4, subplot = s1)
+    plot!(p, ls, @. max(abs(Cls_cub / Cls - 1), 1e-99); color = 1, xscale = :log10, yscale = :log10, ylims = (1e-8, 1e0), yticks = 10.0 .^ (-8:2:-2), ylabel = j == 1 ? "rel. err." : "", subplot = s2, xlabel = "ℓ", top_margin = -5*Plots.mm)
+    plot!(p, ls, @. max(abs(Cls_cheb / Cls - 1), 1e-99); color = 2, subplot = s2)
+    plot!(p, ls, @. max(abs(Cls_piecewise / Cls - 1), 1e-99); color = 3, subplot = s2)
+    plot!(p, ls, @. max(abs(Cls_chebint / Cls - 1), 1e-99); color = 4, subplot = s2)
 end
+savefig(p, "papers/paper2_chebyshev/figures/cmb.pdf")
 
 # TODO: show speedup factor for CMB TT computed with Chebyshev vs cubic splines in k+l
 mode = :TT
@@ -322,7 +331,8 @@ end
 
 linterps_cheb = [ChebyshevInterpolator(lmin, lmax, nl - 1) for nl in nls]
 linterps_cub = [CubicSplineInterpolator(lingrid(lmin, lmax; length = nl); bc = CubicFit()) for nl in nls]
-linterps_chebint = [nl ≤ 110 ? ChebyshevIntegerInterpolator(lmin, lmax, nl - 1) : nothing for nl in nls]
+nlmax_chebint = 110 # integer-rounded Chebyshev nodes on [2, 2500] coincide from 113 points
+linterps_chebint = [nl ≤ nlmax_chebint ? ChebyshevIntegerInterpolator(lmin, lmax, nl - 1) : nothing for nl in nls]
 kinterps_cheb = [ChebyshevInterpolator(kmin, kmax, nk - 1) for nk in nks]
 kinterps_cub = [CubicSplineInterpolator(lingrid(kmin, kmax; length = nk); bc = CubicFit()) for nk in nks]
 kinterps_cubnu = [LogShiftedCubicSplineWavenumberInterpolator(kmin, kmax, nk) for nk in nks]
@@ -336,21 +346,23 @@ ledges = nls[begin:end-1] .+ diff(nls) ./ 2
 
 l2rel(Dl) = norm(Dl ./ Dl_ref .- 1) / sqrt(length(Dl)) # RMS relative error over ls
 
-p_cheb = heatmap(nks, nls, log10.(l2rel.(Dls_cheb)); xlabel = "number of k-points", ylabel = "number of ℓ-points", title = "RMS of rel. err. of Cₗᵀᵀ (Chebyshev)", xticks = nks, yticks = nls, colorbar = true, clims = (-6.5, 0.5))
+p_cheb = heatmap(nks, nls, log10.(l2rel.(Dls_cheb)); xlabel = "number of k-points", ylabel = "number of ℓ-points", title = "Chebyshev", xticks = nks[begin:8:end], yticks = nls[begin:4:end], colorbar = true, clims = (-6.5, 0.5), grid = false)
 vline!(p_cheb, kedges; color = :black, alpha = 0.2, linewidth = 1, label = nothing)
 hline!(p_cheb, ledges; color = :black, alpha = 0.2, linewidth = 1, label = nothing)
 
-p_cub = heatmap(nks, nls, log10.(l2rel.(Dls_cub)); xlabel = "number of k-points", ylabel = "number of ℓ-points", title = "RMS of rel. err. of Cₗᵀᵀ (cubic spline, uniform)", xticks = nks, yticks = nls, colorbar = true, clims = (-6.5, 0.5))
+p_cub = heatmap(nks, nls, log10.(l2rel.(Dls_cub)); xlabel = "number of k-points", ylabel = "number of ℓ-points", title = "cubic spline (uniform)", xticks = nks[begin:8:end], yticks = nls[begin:4:end], colorbar = true, clims = (-6.5, 0.5), grid = false)
 vline!(p_cub, kedges; color = :black, alpha = 0.2, linewidth = 1, label = nothing)
 hline!(p_cub, ledges; color = :black, alpha = 0.2, linewidth = 1, label = nothing)
 
-p_cubnu = heatmap(nks, nls, log10.(l2rel.(Dls_cubnu)); xlabel = "number of k-points", ylabel = "number of ℓ-points", title = "RMS of rel. err. of Cₗᵀᵀ (cubic spline, nonuniform)", xticks = nks, yticks = nls, colorbar = true, clims = (-6.5, 0.5))
+p_cubnu = heatmap(nks, nls, log10.(l2rel.(Dls_cubnu)); xlabel = "number of k-points", ylabel = "number of ℓ-points", title = "cubic spline (nonuniform)", xticks = nks[begin:8:end], yticks = nls[begin:4:end], colorbar = true, clims = (-6.5, 0.5), grid = false)
 vline!(p_cubnu, kedges; color = :black, alpha = 0.2, linewidth = 1, label = nothing)
 hline!(p_cubnu, ledges; color = :black, alpha = 0.2, linewidth = 1, label = nothing)
 
-p_chebint = heatmap(nks, nls, log10.(l2rel.(Dls_chebint)); xlabel = "number of k-points", ylabel = "number of ℓ-points", title = "RMS of rel. err. of Cₗᵀᵀ (integer Chebyshev)", xticks = nks, yticks = nls, colorbar = true, clims = (-6.5, 0.5))
-vline!(p_chebint, kedges; color = :black, alpha = 0.2, linewidth = 1, label = nothing)
-hline!(p_chebint, ledges; color = :black, alpha = 0.2, linewidth = 1, label = nothing)
+p_chebint = heatmap(nks, nls, log10.(l2rel.(Dls_chebint)); xlabel = "number of k-points", ylabel = "number of ℓ-points", title = "integer-rounded Chebyshev", xticks = nks[begin:8:end], yticks = nls[begin:4:end], colorbar = true, clims = (-6.5, 0.5), grid = false) # no tick grid lines in the empty (NaN) cells
+ltop = nlmax_chebint + step(nls) / 2 # draw cell edges only below the empty cells
+plot!(p_chebint, [kedges kedges]', [fill(minimum(nls) - step(nls) / 2, length(kedges)) fill(ltop, length(kedges))]'; color = :black, alpha = 0.2, linewidth = 1, label = nothing, xlims = extrema(nks) .+ (-1, 1) .* (step(nks) / 2), ylims = extrema(nls) .+ (-1, 1) .* (step(nls) / 2)) # keep the heatmap's limits
+hline!(p_chebint, ledges[ledges .≤ ltop]; color = :black, alpha = 0.2, linewidth = 1, label = nothing)
+annotate!(p_chebint, mean(extrema(nks)), (nlmax_chebint + maximum(nls) + step(nls)) / 2, text("integer-rounded\nℓ-nodes collide", 12, :center, :vcenter)) # center of the empty cells with nl > nlmax_chebint
 
 function colorbar_strip(clims; n = 512, title = "", kw...)
     ys = range(clims[1], clims[2]; length = n) # log10(error) values, used for coloring
@@ -363,9 +375,9 @@ p = plot(
     plot(p_chebint; ylabel = nothing, yticks = nothing),
     plot(p_cub; ylabel = nothing, yticks = nothing),
     plot(p_cubnu; ylabel = nothing, yticks = nothing),
-    colorbar_strip(p_cheb[1][:clims]; left_margin = -2*Plots.mm);
-    xrotation = 0, colorbar = nothing,
-    size = (2200, 450), layout = grid(1, 5; widths = [0.2475, 0.2475, 0.2475, 0.2475, 0.01]), bottom_margin = 7*Plots.mm, top_margin = 3*Plots.mm,
+    colorbar_strip(p_cheb[1][:clims]; ylabel = "RMS of rel. err. of Cₗᵀᵀ", left_margin = -2*Plots.mm, right_margin = 6*Plots.mm);
+    xrotation = 0, colorbar = nothing, tickfontsize = 12, guidefontsize = 14, titlefontsize = 12,
+    size = (1200, 380), layout = grid(1, 5; widths = [0.2475, 0.2475, 0.2475, 0.2475, 0.01]), bottom_margin = 7*Plots.mm, top_margin = 3*Plots.mm,
 )
 savefig(p, "papers/paper2_chebyshev/figures/kl.pdf")
 
@@ -379,14 +391,15 @@ end
 Dl_fid = Dl_val()
 Dls_fine = [
     "Chebyshev k-points (1024 → 2048)" => Dl_val(kinterp = ChebyshevInterpolator(kmin, kmax, 2048 - 1)),
-    "kₘₐₓ (2000 → 3000)" => Dl_val(kmax = 3000.0, kinterp = ChebyshevInterpolator(kmin, 3000.0, 1536 - 1)),
-    "k-quadrature (Δk = π/2τ₀ → π/4τ₀)" => Dl_val(kquad = SymBoltz.default_kquad(kmin, kmax, τ0; Δk = π/4τ0)),
-    "τ-quadrature (600 → 1200)" => Dl_val(τquad = SymBoltz.default_τquad(τi, τrec, τ0; N = 1200)),
-    "jₗ(x) spacing (2π/15 → 2π/30)" => Dl_val(dx = π/15),
-    "ODE tolerance (10⁻⁵ → 10⁻⁶)" => Dl_val(ptreltol = 1e-6, ptabstol = 1e-6),
+    "maximum k-value (2000 → 3000)" => Dl_val(kmax = 3000.0, kinterp = ChebyshevInterpolator(kmin, 3000.0, 1536 - 1)),
+    "k-quadrature spacing (π/2τ₀ → π/4τ₀)" => Dl_val(kquad = SymBoltz.default_kquad(kmin, kmax, τ0; Δk = π/4τ0)),
+    "τ-quadrature points (600 → 1200)" => Dl_val(τquad = SymBoltz.default_τquad(τi, τrec, τ0; N = 1200)),
+    "spherical Bessel spacing (2π/15 → 2π/30)" => Dl_val(dx = π/15),
+    "background ODE tolerance (10⁻⁷ → 10⁻⁸)" => Dl_val(bgreltol = 1e-8, bgabstol = 1e-8),
+    "perturbation ODE tolerance (10⁻⁵ → 10⁻⁶)" => Dl_val(ptreltol = 1e-6, ptabstol = 1e-6),
 ]
 
-p = plot(; xscale = :log10, yscale = :log10, xlabel = "ℓ", ylabel = "relative change in Cₗᵀᵀ", xlims = (2, lmax), xticks = [2, 10, 100, 1000], xformatter = l -> string(round(Int, l)),ylims = (1e-9, 1e-1), yticks = 10.0 .^ (-9:-1), size = (1400, 500), legend_position = :outertop, legend_columns = 4, left_margin = 7*Plots.mm, right_margin = 3*Plots.mm, bottom_margin = 7*Plots.mm) # 1400 px wide like the other full-width figures
+p = plot(; xscale = :log10, yscale = :log10, xlabel = "ℓ", ylabel = "relative change in Cₗᵀᵀ", xlims = (2, lmax), xticks = [2, 10, 100, 1000], xformatter = l -> string(round(Int, l)),ylims = (1e-8, 1.01e-2), yticks = 10.0 .^ (-8:-2), size = (500, 470), legend_position = :outertop, legend_columns = 1, right_margin = 3*Plots.mm) # 500 px wide for one column, half the full-width figures
 vspan!(p, [2, 50]; color = :gray, alpha = 0.15, label = nothing) # excluded from the error in the (k, ℓ) figure
 vline!(p, [3:9; 20:10:90; 200:100:900; 2000]; color = :black, alpha = 0.1, linewidth = 0.5, label = nothing) # minor grid (Plots' minor ticks assume major ticks a decade apart)
 for (i, (label, Dl)) in enumerate(Dls_fine)
