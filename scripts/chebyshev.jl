@@ -1,4 +1,4 @@
-using SymBoltz, Plots, LinearAlgebra, Printf
+using SymBoltz, Plots, LinearAlgebra, Printf, Statistics
 Plots.default(dpi = 96, colorbar = nothing, framestyle = :box, grid = false)
 M = ΛCDM()
 pars = parameters_Planck18(M)
@@ -303,8 +303,8 @@ kinterp_ref = ChebyshevInterpolator(kmin, kmax, 1024 - 1)
 Dl_ref = spectrum_cmb(mode, prob, SphericalBesselCache(ls; xmax); normalization, kinterp = kinterp_ref) # don't keep the ~0.6 GB jₗ cache
 
 # 2D heatmap: C(ℓ) error as a function of (nk, nℓ), Chebyshev vs cubic splines
-nks = 20:10:200 # TODO: 20:5:150
-nls = 20:10:200
+nks = 20:5:200
+nls = 20:5:200
 
 # Spectra for all (linterp, kinterp) combinations, as a matrix (l-grid, k-grid)
 # Solve perturbations once per kinterp and keep the solutions (small with saveat),
@@ -395,11 +395,28 @@ end
 savefig(p, "papers/paper2_chebyshev/figures/refconv.pdf")
 p
 
-# Benchmark Chebyshev with 50 points vs cubic splines with 200 points
-jl = SphericalBesselCache(ChebyshevIntegerInterpolator(lmin, lmax, 50 - 1))
-kinterp = ChebyshevInterpolator(kmin, kmax, 50 - 1)
-@time Dls = spectrum_cmb(:TT, prob, jl; kinterp);
-
-jl = SphericalBesselCache(CubicSplineInterpolator(lingrid(lmin, lmax; length = 200); bc = CubicFit()))
-kinterp = CubicSplineInterpolator(lingrid(kmin, kmax; length = 200); bc = CubicFit())
-@time Dls = spectrum_cmb(:TT, prob, jl; kinterp);
+# Benchmark Chebyshev vs nonuniform cubic splines with the fewest (k, ℓ)-points (in steps of 5) that reach RMS errors 10⁻³, 10⁻⁴ and 10⁻⁵
+# Time the spectrum at every ℓ by stage as medians of warm runs, excluding the one-time jₗ cache setup
+function benchmark(jl, kinterp; n = 10)
+    med(f) = median([@elapsed f() for _ in 1:n])
+    sol = solve_cmb(kinterp)
+    Dl = spectrum_cmb(mode, sol, jl, lmin:lmax; normalization) # warm up
+    τi, _, τ0, τquad, ts = SymBoltz.default_tgrid(sol)
+    ks = clamp.(SymBoltz.nodes(SymBoltz.default_kquad(kmin, kmax, τ0), kmin, kmax), kmin, kmax) # k-quadrature nodes
+    χs, τws, Ss = τ0 .- sol(M.τ, ts), SymBoltz.weights(τquad, τi, τ0), sol(M.k*M.ST, ts, ks)
+    tbg = med(() -> solve(prob))
+    tpt = med(() -> solve_cmb(kinterp)) - tbg
+    tlos = med(() -> SymBoltz.los_integrate(Ss, jl.l, χs, ks, jl, τws))
+    tother = med(() -> spectrum_cmb(mode, sol, jl, lmin:lmax; normalization)) - tlos # source k-interpolation, k-integral and ℓ-interpolation
+    return Dl[ls .- lmin .+ 1], (tbg, tpt, tlos, tother) # keep ℓ ≥ 50 for errors
+end
+println(strip(Sys.cpu_info()[1].model), ", Julia ", VERSION, ", ", Threads.nthreads(), " threads")
+benchmarks = [
+    "cubic spline (nonuniform)" => (nl -> CubicSplineInterpolator(lingrid(lmin, lmax; length = nl); bc = CubicFit()), nk -> LogShiftedCubicSplineWavenumberInterpolator(kmin, kmax, nk), [(80, 85), (140, 135), (255, 190)]),
+    "Chebyshev" => (nl -> ChebyshevInterpolator(lmin, lmax, nl - 1), nk -> ChebyshevInterpolator(kmin, kmax, nk - 1), [(45, 40), (55, 45), (100, 60)]),
+    "integer-rounded Chebyshev" => (nl -> ChebyshevIntegerInterpolator(lmin, lmax, nl - 1), nk -> ChebyshevInterpolator(kmin, kmax, nk - 1), [(45, 40), (55, 45), (100, 60)]),
+]
+for (name, (linterp, kinterp, nkls)) in benchmarks, (nk, nl) in nkls
+    Dl, t = benchmark(SphericalBesselCache(linterp(nl); xmax), kinterp(nk))
+    @printf("%s with %d × %d points: RMS error %.1e, max error %.1e, time %.0f + %.0f + %.0f + %.0f = %.0f ms (background + perturbations + line-of-sight + other)\n", name, nk, nl, l2rel(Dl), maximum(abs.(Dl ./ Dl_ref .- 1)), (1000 .* t)..., 1000 * sum(t))
+end
