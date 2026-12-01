@@ -1,4 +1,4 @@
-using SymBoltz, Plots, LinearAlgebra, Printf
+using SymBoltz, Plots, LinearAlgebra, Printf, Statistics
 Plots.default(dpi = 96, colorbar = nothing, framestyle = :box, grid = false)
 M = ΛCDM()
 pars = parameters_Planck18(M)
@@ -411,11 +411,16 @@ plot!(p, ls_val, abs.(last(Dls_fine[1]) ./ Dl_fid .- 1); label = first(Dls_fine[
 savefig(p, "papers/paper2_chebyshev/figures/refconv.pdf")
 p
 
-# Benchmark Chebyshev with 50 points vs cubic splines with 200 points
-jl = SphericalBesselCache(ChebyshevIntegerInterpolator(lmin, lmax, 50 - 1))
-kinterp = ChebyshevInterpolator(kmin, kmax, 50 - 1)
-@time Dls = spectrum_cmb(:TT, prob, jl; kinterp);
-
-jl = SphericalBesselCache(CubicSplineInterpolator(lingrid(lmin, lmax; length = 200); bc = CubicFit()))
-kinterp = CubicSplineInterpolator(lingrid(kmin, kmax; length = 200); bc = CubicFit())
-@time Dls = spectrum_cmb(:TT, prob, jl; kinterp);
+# Benchmark Chebyshev vs nonuniform cubic splines with the fewest (k, ℓ)-points (in steps of 10) that reach RMS errors 10⁻³ and 10⁻⁴ (Chebyshev saturates around 10⁻⁵)
+# Time the spectrum at every ℓ as the median of warm runs, excluding the one-time jₗ cache setup
+println(strip(Sys.cpu_info()[1].model), ", Julia ", VERSION, ", ", Threads.nthreads(), " threads")
+benchmarks = [
+    "Chebyshev" => (nl -> ChebyshevInterpolator(lmin, lmax, nl - 1), nk -> ChebyshevInterpolator(kmin, kmax, nk - 1), [(50, 40), (60, 50)]),
+    "cubic spline (nonuniform)" => (nl -> CLASSCubicSplineMultipoleInterpolator(lmin, lmax, nl), nk -> LogShiftedCubicSplineWavenumberInterpolator(kmin, kmax, nk), [(80, 90), (140, 140)]),
+]
+for (name, (linterp, kinterp, nkls)) in benchmarks, (nk, nl) in nkls
+    jl, kint = SphericalBesselCache(linterp(nl); xmax), kinterp(nk)
+    Dl = spectrum_cmb(mode, prob, jl, lmin:lmax; normalization, kinterp = kint)[ls .- lmin .+ 1] # warm up, and keep ℓ ≥ 50 for errors
+    t = median([@elapsed spectrum_cmb(mode, prob, jl, lmin:lmax; normalization, kinterp = kint) for _ in 1:5])
+    @printf("%s with %d × %d points: RMS error %.1e, max error %.1e, time %.2f s\n", name, nk, nl, l2rel(Dl), maximum(abs.(Dl ./ Dl_ref .- 1)), t)
+end
