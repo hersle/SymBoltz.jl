@@ -90,6 +90,7 @@ function plot_convergence(S, τs, ks_raw; tol = 1e-7, klengths = 16:16:256, kwar
     norms_cub = Float64[]
     norms_cub_at_cheb = Float64[]
     norms_class = Float64[]
+    norms_logshift = Float64[]
     error(Ss, p = 2) = norm(Ss .- Ss_raw, p) / length(Ss)^(1/p)
     for klength in klengths
         # 1) Chebyshev interpolation at chebyshev k-nodes
@@ -112,8 +113,13 @@ function plot_convergence(S, τs, ks_raw; tol = 1e-7, klengths = 16:16:256, kwar
         kgrid_class = CLASSCubicSplineWavenumberInterpolator(ks_raw[begin], ks_raw[end], korder)
         Ss = sources(S, τs, ks_raw, kgrid_class; tol)
         push!(norms_class, error(Ss))
+
+        # 5) Cubic spline interpolation at k-nodes uniform in log(k + k0)
+        kgrid_logshift = LogShiftedCubicSplineWavenumberInterpolator(ks_raw[begin], ks_raw[end], klength)
+        Ss = sources(S, τs, ks_raw, kgrid_logshift; tol)
+        push!(norms_logshift, error(Ss))
     end
-    return plot(klengths, [norms_cheb, norms_cub, norms_cub_at_cheb, norms_class]; xticks = klengths, yscale = :log10, xlabel = "number of k-points", ylabel = "‖S(interp) - S(direct)‖", marker = :circle, label = ["Chebyshev (Chebyshev grid)" "cubic spline (equispaced grid)" "cubic spline (Chebyshev grid)" "cubic spline (CLASS grid)"], title = "S(τ, k) = $S", kwargs...)
+    return plot(klengths, [norms_cheb, norms_cub, norms_cub_at_cheb, norms_class, norms_logshift]; xticks = klengths, yscale = :log10, xlabel = "number of k-points", ylabel = "‖S(interp) - S(direct)‖", marker = :circle, label = ["Chebyshev (Chebyshev grid)" "cubic spline (equispaced grid)" "cubic spline (Chebyshev grid)" "cubic spline (CLASS grid)" "cubic spline (log(k+k₀) grid)"], title = "S(τ, k) = $S", kwargs...)
 end
 pT = plot_convergence(ST, τs[begin:end-1], lingrid(1, 2500; length = 500); yticks = 10.0 .^ (-1:4)) # multiply by χ to smooth out χ=0-behavior
 pE = plot_convergence(SE, τs[begin:end-1], lingrid(1, 2500; length = 500); yticks = 10.0 .^ (-6:0))
