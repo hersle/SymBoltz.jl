@@ -389,7 +389,7 @@ CMB power spectra:
 ```@example interacting
 jl = SphericalBesselCache(ChebyshevIntegerInterpolator(2, 2500, 100)) # compute at Chebyshev l-nodes
 ls = 2:2500 # interpolate to every l
-Dls = spectrum_cmb([:TT, :EE], prob, jl, ls; normalization = :Dl, linterp_normalization = l -> l*(l+1))
+Dls = spectrum_cmb([:TT, :EE], prob, jl, ls; normalization = :Dl)
 plot(ls, Dls[:,1]*1e12, ylabel = "10¹² D(ℓ)", label = "TT", subplot = 1, color = 1, layout = (2, 1), size = (600, 700), left_margin=5*Plots.mm)
 plot!(ls, Dls[:,2]*1e12, ylabel = "10¹² D(ℓ)", label = "EE", subplot = 2, color = 2, xlabel = "ℓ")
 ```

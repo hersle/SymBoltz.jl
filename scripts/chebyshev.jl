@@ -279,10 +279,10 @@ for mode in [:TT, :EE, :ψψ]
     jl_cheb = SphericalBesselCache(ChebyshevInterpolator(ls[begin], ls[end], 70 - 1))
     jl_piecewise = SphericalBesselCache(PiecewiseInterpolator(ChebyshevInterpolator(2, 10, 6 - 1), ChebyshevInterpolator(11, 3000, 64 - 1))) # Limber approximation off/on for l ≤ 10 / l ≥ 11
     jl_chebint = SphericalBesselCache(ChebyshevIntegerInterpolator(Int(ls[begin]), Int(ls[end]), 70 - 1))
-    Cls_cub = spectrum_cmb(mode, sol_cmb, jl_cub, ls; linterp_normalization = l -> l^5)
-    Cls_cheb = spectrum_cmb(mode, sol_cmb, jl_cheb, ls; linterp_normalization = l -> l^5)
-    Cls_piecewise = spectrum_cmb(mode, sol_cmb, jl_piecewise, ls; linterp_normalization = l -> l^5)
-    Cls_chebint = spectrum_cmb(mode, sol_cmb, jl_chebint, ls; linterp_normalization = l -> l^5)
+    Cls_cub = spectrum_cmb(mode, sol_cmb, jl_cub, ls)
+    Cls_cheb = spectrum_cmb(mode, sol_cmb, jl_cheb, ls)
+    Cls_piecewise = spectrum_cmb(mode, sol_cmb, jl_piecewise, ls)
+    Cls_chebint = spectrum_cmb(mode, sol_cmb, jl_chebint, ls)
 
     p = begin
         n = mode == :ψψ ? 2 : 1
@@ -419,12 +419,12 @@ plot!(p, ls_val, abs.(last(Dls_fine[1]) ./ Dl_fid .- 1); label = first(Dls_fine[
 savefig(p, "papers/paper2_chebyshev/figures/refconv.pdf")
 p
 
-# Benchmark Chebyshev vs nonuniform cubic splines with the fewest (k, ℓ)-points (in steps of 10) that reach RMS errors 10⁻³ and 10⁻⁴ (Chebyshev saturates around 10⁻⁵)
+# Benchmark Chebyshev vs nonuniform cubic splines with the fewest (k, ℓ)-points (in steps of 10) that reach RMS errors 10⁻³, 10⁻⁴ and 10⁻⁵
 # Time the spectrum at every ℓ as the median of warm runs, excluding the one-time jₗ cache setup
 println(strip(Sys.cpu_info()[1].model), ", Julia ", VERSION, ", ", Threads.nthreads(), " threads")
 benchmarks = [
-    "Chebyshev" => (nl -> ChebyshevInterpolator(lmin, lmax, nl - 1), nk -> ChebyshevInterpolator(kmin, kmax, nk - 1), [(50, 40), (60, 50)]),
-    "cubic spline (nonuniform)" => (nl -> CLASSCubicSplineMultipoleInterpolator(lmin, lmax, nl), nk -> LogShiftedCubicSplineWavenumberInterpolator(kmin, kmax, nk), [(80, 90), (140, 140)]),
+    "Chebyshev" => (nl -> ChebyshevInterpolator(lmin, lmax, nl - 1), nk -> ChebyshevInterpolator(kmin, kmax, nk - 1), [(50, 40), (60, 40), (140, 70)]),
+    "cubic spline (nonuniform)" => (nl -> CLASSCubicSplineMultipoleInterpolator(lmin, lmax, nl), nk -> LogShiftedCubicSplineWavenumberInterpolator(kmin, kmax, nk), [(80, 90), (140, 140), (280, 210)]),
 ]
 for (name, (linterp, kinterp, nkls)) in benchmarks, (nk, nl) in nkls
     jl, kint = SphericalBesselCache(linterp(nl); xmax), kinterp(nk)
