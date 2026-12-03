@@ -404,13 +404,19 @@ end
     spectrum_cmb(modes::AbstractVector, sol::CosmologySolution, jl::SphericalBesselCache, ls::AbstractVector; kwargs...)
 
 Same, but compute the spectrum properly only for `jl.l` and then interpolate the results to all `ls`.
+
+The interpolated quantity is ``w(l) Cₗ`` with a weight ``w(l)`` that makes it flatter than ``Cₗ``.
+Specify it with `linterp_normalization` as one function for all `modes`, a vector of functions with one for each mode, or `nothing` (also as vector elements) for the default ``l²(l+1)²`` for all modes except ``l⁵`` for `:ψψ`.
 """
-function spectrum_cmb(modes::AbstractVector, sol::CosmologySolution, jl::SphericalBesselCache, ls::AbstractVector; normalization = :Cl, linterp_normalization = l -> l^2*(l+1)^2, kwargs...)
+function spectrum_cmb(modes::AbstractVector, sol::CosmologySolution, jl::SphericalBesselCache, ls::AbstractVector; normalization = :Cl, linterp_normalization = nothing, kwargs...)
     minimum(ls) ≥ minimum(jl.l) && maximum(ls) ≤ maximum(jl.l) || throw(ArgumentError("l-range $(extrema(ls)) is outside the l-range $(extrema(jl.l)) of the spherical Bessel function"))
+    ws = linterp_normalization isa AbstractVector ? linterp_normalization : fill(linterp_normalization, length(modes))
+    length(ws) == length(modes) || throw(ArgumentError("Got $(length(ws)) l-interpolation normalizations for $(length(modes)) modes"))
     spectra_coarse = spectrum_cmb(modes, sol, jl; kwargs...)
     spectra_fine = similar(spectra_coarse, (length(ls), size(spectra_coarse)[2]))
     for imode in eachindex(modes)
-        spectra_fine[:, imode] = interpolate(jl.l, spectra_coarse[:, imode] .* linterp_normalization.(jl.l), ls) ./ linterp_normalization.(ls) # interpolate l²(l+1)²*Cₗ (by default), which is flatter and smoother than Cₗ
+        w = something(ws[imode], default_linterp_normalization(modes[imode]))
+        spectra_fine[:, imode] = interpolate(jl.l, spectra_coarse[:, imode] .* w.(jl.l), ls) ./ w.(ls) # interpolate w(l)*Cₗ, which is flatter and smoother than Cₗ
         spectra_fine[:, imode] = normalize_spectrum_cmb(normalization, ls, spectra_fine[:, imode]) # normalize AFTER interpolation
     end
     return spectra_fine
@@ -444,6 +450,11 @@ end
 function spectrum_cmb(mode::Symbol, args...; kwargs...)
     return spectrum_cmb([mode], args...; kwargs...)[:, begin]
 end
+
+# Default weight w(l) for l-interpolation of w(l)*Cₗ.
+# Global (Chebyshev) interpolation errors are roughly uniform in w(l)*Cₗ, so w(l) should flatten Cₗ without blowing up low l.
+# The lensing potential spectrum falls more steeply at high l than the others and needs a higher power.
+default_linterp_normalization(mode::Symbol) = mode == :ψψ ? (l -> l^5) : (l -> l^2*(l+1)^2)
 
 normalize_spectrum_cmb(normalization::Nothing, l, Cl) = Cl
 normalize_spectrum_cmb(normalization::Function, l, Cl) = normalization.(l) .* Cl
