@@ -19,19 +19,19 @@ end
 ST = (M.k*M.χ)*M.ST
 SE = (M.k*M.χ)^2*M.SE
 SM = M.m.Δ
-SL = -(M.g.Φ+M.g.Ψ)
+SW = -(M.g.Φ+M.g.Ψ)
 STtitle = "k⋅χ⋅Sᵀ(τ,k)"
 SEtitle = "(k⋅χ)²⋅Sᴱ(τ,k)"
 SMtitle = "Sᴹ(τ,k)"
-SLtitle = "Sᴸ(τ,k)"
+SWtitle = "Sᵂ(τ,k)"
 pT = surface(sol, log10(M.g.a), M.k, ST; ylabel = "k / (H₀/c)", yticks = 500:500:2000, xlims = (-3.2, -2.8), xticks = -3.2:0.1:-2.8, ylims = (0, 2000), zticks = nothing, zlabel = nothing, title = STtitle, cam = (40, 25), framestyle = :box, seriescolor = :plasma, size = (500, 500), margin = -15*Plots.mm, tickfontsize = 14, guidefontsize = 16, titlefontsize = 18)
 pE = surface(sol, log10(M.g.a), M.k, SE; ylabel = "k / (H₀/c)", yticks = 500:500:2000, xlims = (-3.2, -2.8), xticks = -3.2:0.1:-2.8, ylims = (0, 2000), zticks = nothing, zlabel = nothing, title = SEtitle, cam = (40, 25), framestyle = :box, seriescolor = :plasma, size = (500, 500), margin = -15*Plots.mm, tickfontsize = 14, guidefontsize = 16, titlefontsize = 18)
 pM = surface(sol, log10(M.g.a), M.k, SM; ylabel = "k / (H₀/c)", yticks = 500:500:2000, xlims = (-2.5, 0), xticks = -2.5:0.5:0, ylims = (0, 2000), zticks = nothing, zlabel = nothing, title = SMtitle, cam = (40, 25), framestyle = :box, seriescolor = :plasma, size = (500, 500), margin = -15*Plots.mm, tickfontsize = 14, guidefontsize = 16, titlefontsize = 18)
-pL = surface(sol, log10(M.g.a), M.k, SL; ylabel = "k / (H₀/c)", yticks = 500:500:2000, xlims = (-5, 0), xticks = -5:1:0, ylims = (0, 2000), zticks = nothing, zlabel = nothing, title = SLtitle, cam = (40, 25), framestyle = :box, seriescolor = :plasma, size = (500, 500), margin = -15*Plots.mm, tickfontsize = 14, guidefontsize = 16, titlefontsize = 18)
+pW = surface(sol, log10(M.g.a), M.k, SW; ylabel = "k / (H₀/c)", yticks = 500:500:2000, xlims = (-5, 0), xticks = -5:1:0, ylims = (0, 2000), zticks = nothing, zlabel = nothing, title = SWtitle, cam = (40, 25), framestyle = :box, seriescolor = :plasma, size = (500, 500), margin = -15*Plots.mm, tickfontsize = 14, guidefontsize = 16, titlefontsize = 18)
 savefig(pT, "papers/paper2_chebyshev/figures/ST.pdf")
 savefig(pE, "papers/paper2_chebyshev/figures/SE.pdf")
 savefig(pM, "papers/paper2_chebyshev/figures/SM.pdf")
-savefig(pL, "papers/paper2_chebyshev/figures/SL.pdf")
+savefig(pW, "papers/paper2_chebyshev/figures/SW.pdf")
 
 # Resample sorted points xs to N points uniform in their cumulative count (linear interpolation in the index)
 function resample(xs, N)
@@ -114,7 +114,7 @@ end
 pT = plot_convergence(ST, τs[begin:end-1], lingrid(1, 2500; length = 500); yticks = 10.0 .^ (-1:4)) # multiply by χ to smooth out χ=0-behavior
 pE = plot_convergence(SE, τs[begin:end-1], lingrid(1, 2500; length = 500); yticks = 10.0 .^ (-6:0))
 pM = plot_convergence(SM, τs[begin:end-1], lingrid(1, 2500; length = 500); yticks = 10.0 .^ (-6:0))
-pL = plot_convergence(SL, τs[begin:end-1], lingrid(1, 2500; length = 500); yticks = 10.0 .^ (-9:0))
+pW = plot_convergence(SW, τs[begin:end-1], lingrid(1, 2500; length = 500); yticks = 10.0 .^ (-9:0))
 
 # Plot in one figure, with a shared legend in an empty subplot on top
 plegend = plot(fill(NaN, 1, 5); label = permutedims(pT.series_list .|> s -> s[:label]), marker = :circle, framestyle = :none, ticks = nothing, legend_position = :top, legend_columns = 3, legendfontsize = 9)
@@ -124,7 +124,7 @@ p = plot(
     plot(pT; title = STtitle, kw..., ylabel = "error", left_margin = 5*Plots.mm),
     plot(pE; title = SEtitle, kw...),
     plot(pM; title = SMtitle, kw...),
-    plot(pL; title = SLtitle, kw...);
+    plot(pW; title = SWtitle, kw...);
     bottom_margin = 4*Plots.mm, right_margin = 2*Plots.mm,
     size = (1000, 420), layout = @layout([a{0.17h}; grid(1, 4)]),
 )
@@ -151,7 +151,7 @@ kgrid_class = CLASSCubicSplineWavenumberInterpolator(1.0, 2000.0, 100)
 pTcheb, pTcub, pTcubcheb, pTclass = plot_heatmap_errors(ST, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", yticks = 500:500:2000, clims = (-5.5,  0.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
 pEcheb, pEcub, pEcubcheb, pEclass = plot_heatmap_errors(SE, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", yticks = 500:500:2000, clims = (-9.5, -3.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
 pMcheb, pMcub, pMcubcheb, pMclass = plot_heatmap_errors(SM, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", yticks = 500:500:2000, clims = (-5.5,  0.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
-pLcheb, pLcub, pLcubcheb, pLclass = plot_heatmap_errors(SL, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", yticks = 500:500:2000, clims = (-8.5, -2.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
+pWcheb, pWcub, pWcubcheb, pWclass = plot_heatmap_errors(SW, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", yticks = 500:500:2000, clims = (-8.5, -2.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
 
 # fake a colorbar strip with a gradient heatmap, since GR doesn't render colorbar=:top
 function colorbar_strip(clims; n = 512, title = "", kw...) # title as mirrored xlabel, closer to the strip
@@ -163,23 +163,23 @@ p = plot(
     colorbar_strip(pTcheb[1][:clims]; title = "$STtitle", yticks = ([0], ["error"]), ytickfontsize = 12),
     colorbar_strip(pEcheb[1][:clims]; title = "$SEtitle"),
     colorbar_strip(pMcheb[1][:clims]; title = "$SMtitle"),
-    colorbar_strip(pLcheb[1][:clims]; title = "$SLtitle"),
+    colorbar_strip(pWcheb[1][:clims]; title = "$SWtitle"),
     plot(pTcheb; xlabel = nothing, xticks = nothing, ylabel = "k / (H₀/c)", title = "", left_margin = 6*Plots.mm),
     plot(pEcheb; xlabel = nothing, xticks = nothing, yticks = nothing, ylabel = nothing, title = ""),
     plot(pMcheb; xlabel = nothing, xticks = nothing, yticks = nothing, ylabel = nothing, title = ""),
-    plot(pLcheb; xlabel = nothing, xticks = nothing, ylabel = nothing, yticks = ([1000], ["Chebyshev"]), yrotation = -90, ymirror = true, ytickfontsize = 12, title = ""),
+    plot(pWcheb; xlabel = nothing, xticks = nothing, ylabel = nothing, yticks = ([1000], ["Chebyshev"]), yrotation = -90, ymirror = true, ytickfontsize = 12, title = ""),
     plot(pTcub; xlabel = nothing, xticks = nothing, ylabel = "k / (H₀/c)", title = ""),
     plot(pEcub; xlabel = nothing, xticks = nothing, yticks = nothing, ylabel = nothing, title = ""),
     plot(pMcub; xlabel = nothing, xticks = nothing, yticks = nothing, ylabel = nothing, title = ""),
-    plot(pLcub; xlabel = nothing, xticks = nothing, ylabel = nothing, yticks = ([1000], ["cubic (uniform)"]), yrotation = -90, ymirror = true, ytickfontsize = 12, title = ""),
+    plot(pWcub; xlabel = nothing, xticks = nothing, ylabel = nothing, yticks = ([1000], ["cubic (uniform)"]), yrotation = -90, ymirror = true, ytickfontsize = 12, title = ""),
     plot(pTcubcheb; xlabel = nothing, xticks = nothing, ylabel = "k / (H₀/c)", title = ""),
     plot(pEcubcheb; xlabel = nothing, xticks = nothing, yticks = nothing, ylabel = nothing, title = ""),
     plot(pMcubcheb; xlabel = nothing, xticks = nothing, yticks = nothing, ylabel = nothing, title = ""),
-    plot(pLcubcheb; xlabel = nothing, xticks = nothing, ylabel = nothing, yticks = ([1000], ["cubic (Cheb.)"]), yrotation = -90, ymirror = true, ytickfontsize = 12, title = ""),
+    plot(pWcubcheb; xlabel = nothing, xticks = nothing, ylabel = nothing, yticks = ([1000], ["cubic (Cheb.)"]), yrotation = -90, ymirror = true, ytickfontsize = 12, title = ""),
     plot(pTclass; ylabel = "k / (H₀/c)", title = ""),
     plot(pEclass; ylabel = nothing, yticks = nothing, title = "", bottom_margin = 5*Plots.mm),
     plot(pMclass; ylabel = nothing, yticks = nothing, title = ""),
-    plot(pLclass; ylabel = nothing, yticks = ([1000], ["cubic (CLASS)"]), yrotation = -90, ymirror = true, ytickfontsize = 12, title = "");
+    plot(pWclass; ylabel = nothing, yticks = ([1000], ["cubic (CLASS-like)"]), yrotation = -90, ymirror = true, ytickfontsize = 12, title = "");
     colorbar = false, layout = grid(5, 4; heights = [0.02, 0.245, 0.245, 0.245, 0.245]), size = (1000, 820), margin = -0.75*Plots.mm
 )
 savefig(p, "papers/paper2_chebyshev/figures/heaterr.pdf")
@@ -243,14 +243,14 @@ kgrid = ChebyshevInterpolator(1.0, 2000.0, 300 - 1)
 pT = plot_chebyshev_coefficients(ST, τrec, kgrid; tols = [1e-3, 1e-4, 1e-5, 1e-6, 1e-7], yticks = 10.0 .^ (-20:20), ylims = (1e-6, 1e5))
 pE = plot_chebyshev_coefficients(SE, τrec, kgrid; tols = [1e-3, 1e-4, 1e-5, 1e-6, 1e-7], yticks = 10.0 .^ (-20:20))
 pM = plot_chebyshev_coefficients(SM, τ0, kgrid; tols = [1e-3, 1e-4, 1e-5, 1e-6, 1e-7], yticks = 10.0 .^ (-20:20), ylims = (1e-6, 1e5))
-pL = plot_chebyshev_coefficients(SL, τ0, kgrid; tols = [1e-3, 1e-4, 1e-5, 1e-6, 1e-7], yticks = 10.0 .^ (-20:20))
+pW = plot_chebyshev_coefficients(SW, τ0, kgrid; tols = [1e-3, 1e-4, 1e-5, 1e-6, 1e-7], yticks = 10.0 .^ (-20:20))
 
 # Merge to one figure
 p = plot(
     plot(pT; title = "$STtitle\n(z = $(Int(round(sol(M.g.z, τrec)))))", ylims = (1e-6, 1e5), ylabel = "|cₘ|", legend = nothing, left_margin = 7*Plots.mm),
     plot(pE; title = "$SEtitle\n(z = $(Int(round(sol(M.g.z, τrec)))))", ylims = (1e-10, 1e1), ylabel = nothing, legend = nothing),
     plot(pM; title = "$SMtitle\n(z = $(Int(round(sol(M.g.z, τ0)))))", ylims = (1e-7, 1e4), ylabel = nothing, legend_position = :topright, legendfontsize = 9),
-    plot(pL; title = "$SLtitle\n(z = $(Int(round(sol(M.g.z, τ0)))))", ylims = (1e-11, 1e0), ylabel = nothing, legend = nothing);
+    plot(pW; title = "$SWtitle\n(z = $(Int(round(sol(M.g.z, τ0)))))", ylims = (1e-11, 1e0), ylabel = nothing, legend = nothing);
     xlims = (0, 300), xticks = 0:100:300,
     size = (1000, 360), layout = (1, 4), top_margin = 3*Plots.mm, bottom_margin = 7*Plots.mm, link = :y,
 )
