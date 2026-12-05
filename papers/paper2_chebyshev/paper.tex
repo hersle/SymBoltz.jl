@@ -103,7 +103,7 @@ Cubic splines are good for interpolating such functions because kinks affect the
 Chebyshev interpolation instead uses global polynomials, and a non-smooth feature at one point can slow convergence over the entire domain.
 
 Recently, approximation-free \EB{} codes such as SymBoltz \citep{sletmoenSymBoltzjlSymbolicnumericApproximationfree2026a}, DISCO-EB \citep{hahnDISCODJDifferentiableEinsteinBoltzmann2024} and PyCosmo \citep{refregierPyCosmoIntegratedCosmological2018} have emerged.
-They integrate the same equations at all times to obtain fully smooth solutions, but spend more effort per point.
+They integrate the same background and perturbation equations at all times without switching to obtain fully smooth solutions, but spend more effort per point.
 In this paper, we show that approximation-free codes can leverage this smoothness with the rapid convergence of Chebyshev interpolation for performance and precision.
 We implement this feature in SymBoltz\footnote{\url{https://hersle.github.io/SymBoltz.jl}}.
 
