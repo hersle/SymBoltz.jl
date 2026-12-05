@@ -228,7 +228,7 @@ The points $x_i^{(1)}$ give the best possible bound $\lvert \omega(x) \rvert \le
 Meanwhile, $x_i^{(2)}$ bound $\lvert \omega(x) \rvert \leq 2^{-n+1}$ but include the endpoints $x = \pm 1$,
 which is sometimes more or less practical.
 In practice,
-$x_i^{(1)}$ and $x_i^{(2)}$ and any other set of points distributed with a similar $(1-x^2)^{-1/2}$-proportional density are effective.
+$x_i^{(1)}$ and $x_i^{(2)}$ and other sets of points distributed with a similar $(1-x^2)^{-1/2}$-proportional density are usually effective.
 Here we use $x_i^{(2)}$.
 
 The most attractive property of Chebyshev interpolation is that it converges faster the smoother $f(x)$ is \citep{trefethenSixMythsPolynomial}:
@@ -499,12 +499,17 @@ The second way is to compute $j_\ell(x)$ only at integer $\ell$,
 but round Chebyshev nodes to their nearest integers.
 These non-standard points break the Chebyshev weights \eqref{eq:chebweights} and coefficients \eqref{eq:coeffsdiscrete},
 but barycentric interpolation is still straightforward using the general weights \eqref{eq:weights}.
-This near-Chebyshev method is robust,
-as polynomial interpolation is stable for any points with density similar to the Chebyshev nodes \eqref{eq:chebnodes}.
-It also helps that $C_\ell$ is needed for 1000s of multipoles,
-which mitigates discreteness effects when rounding 10s--100s of interpolation points.
+This trick is related to mock-Chebyshev subset interpolation \citep{boydDivergenceRungePhenomenon2009}.
+Rounding moves each node by at most $1/2$,
+which is small compared to the node spacing when $C_\ell$ is needed for 1000s of multipoles and interpolated from 10s--100s of points.
+This makes integer-rounded Chebyshev interpolation work equally well as standard Chebyshev interpolation over the large $\ell$-ranges tested here.
+But for too high $n$ it eventually breaks near the ends,
+where the spacing between Chebyshev nodes is smallest and two nodes can round to the same integer.%
+\footnote{On an interval with length $L$, the smallest spacing between the Chebyshev nodes \eqref{eq:chebnodes2} is $(L/2) \, (1 - \cos(\pi/n)) \approx \pi^2 L / 4n^2$.
+It is greater than $1/2$ for $n < \pi \, (L/2)^{1/2}$ (e.g.\ $n \leq 111$ for $L = \ellmax - \ellmin = 2498$).}
 SymBoltz implements a \texttt{ChebyshevIntegerInterpolator} with this strategy,
-and errors if the requested order is so high that multiple nodes round to the same $\ell$.
+and errors if the requested order is so high that multiple nodes round to the same $\ell$
+(see the inaccessible $\ell$-region in \cref{fig:kl}).
 
 \begin{figure*}
 	\centering
@@ -621,7 +626,7 @@ In other words, Chebyshev interpolation provides approximation-free codes a natu
 
 Standard Chebyshev interpolation in $\ell$ requires line-of-sight integrals and spherical Bessel functions generalized to non-integer $\ell$,
 but we showed how to avoid this by rounding Chebyshev nodes to their nearest integer.
-This near-Chebyshev strategy performs comparably and would be easier to use in curved universes,
+This near-Chebyshev strategy performs comparably up to the degree where rounded nodes coincide, and could be easier to use in curved universes,
 which need hyperspherical Bessel functions that are typically computed with integer-based recurrences and polynomials.
 
 If implemented carefully, we believe approximation-based codes could also benefit from Chebyshev interpolation.
