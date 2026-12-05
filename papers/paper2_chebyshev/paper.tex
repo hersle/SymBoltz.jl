@@ -117,34 +117,44 @@ perturbation sources $S(\tau, k)$ in $\tau$ and $k$;
 and angular spectra $C_\ell$ in $\ell$ \citep[e.g.][]{callinHowCalculateCMB2006c}.
 
 First, background and thermodynamics equations are solved for variables $S(\tau)$ that depend only on $\tau$.
-For example, the Friedmann, continuity and Peebles equations are solved for the Hubble function $\scrH(\tau)$, free electron fraction $X_e(\tau)$, optical depth $\kappa(\tau)$, visibility function $v(\tau)$ and lookback time $\chi(\tau) = \tau_0 - \tau$.
+For example, the Friedmann, continuity and Peebles equations are solved for the Hubble function $\scrH(\tau)$, free electron fraction $X_e(\tau)$, optical depth $\kappa(\tau)$ from $\tau$ to today, visibility function $v(\tau)$ and conformal lookback time $\chi(\tau) = \tau_0 - \tau$.
 
 Second, large and stiff perturbation ODEs are integrated in $\tau$ for independent $k$-modes.
 This must interpolate the background solution in $\tau$.
-It produces source functions $S(\tau, k)$ for CMB temperature ($T$), polarization ($E$), lensing ($L$) and matter overdensity ($M$; see \cref{fig:sources} and \cite{sletmoenSymBoltzjlSymbolicnumericApproximationfree2026a} for full variable definitions):%
+It produces source functions $S(\tau, k)$ for CMB temperature ($T$), polarization ($E$), the Weyl potential ($W$), lensing ($L$) and matter overdensity ($M$):%
 \begin{subequations}
 	\begin{align}
-		S^T    & = v \, \Bigg(\frac{\delta_\gamma}{4} + \Psi + \frac{\Pi_\gamma}{16}\Bigg) + e^{-\kappa} \, (\Psi + \Phi)^\prime + (v u_b)^\prime + \frac{3\big(v \Pi_\gamma\big)^{\prime\prime}}{16 k^2}, \\
+		S^T    & = v \, \Bigg(\frac{\delta_\gamma}{4} + \Psi + \frac{\Pi_\gamma}{16}\Bigg) + e^{-\kappa} (\Psi + \Phi)^\prime + \frac{(v \theta_b)^\prime}{k^2} + \frac{3\big(v \Pi_\gamma\big)^{\prime\prime}}{16 k^2}, \\
 		S^E    & = \frac{3 v \Pi_\gamma}{16 \, (k \chi)^2}, \\
-		S^L    & = (\Psi+\Phi) \, \frac{\chi_\text{rec}}{(\chi-\chi_\text{rec}) \chi}, \\
+		S^W    & = -(\Psi+\Phi), \\
+		S^L    & = S^W \, \frac{\chi_\text{rec}-\chi}{\chi_\text{rec} \, \chi} \quad \text{(for $0 < \chi < \chi_\text{rec}$, otherwise $0$)}, \\
 		S^M    & = \delta_m + 3 (1+w_m) \, \frac{\scrH}{k^2} \, \theta_m .
 	\end{align}
 	\label{eq:sources}%
 \end{subequations}
+Here primes denote derivatives with respect to $\tau$
+and $\chi_\text{rec}$ is $\chi$ at the peak of the visibility function.
+For exhaustive definitions of every variable, see for example \cite{sletmoenSymBoltzjlSymbolicnumericApproximationfree2026a}.
+\Cref{fig:sources} illustrates four of the sources.
 
 Third, line-of-sight integrals
 \citep{seljakLineofSightIntegrationApproach1996}%
+\begin{subequations}
+	\begin{align}
+		\Delta^T_\ell(k) & = \int_{\tau_i}^{\tau_0} \diff{\tau} \, S^T(\tau, k) j_\ell(k \chi), \\
+		\Delta^E_\ell(k) & = \sqrt{\frac{(\ell+2)!}{(\ell-2)!}} \int_{\tau_i}^{\tau_0} \diff{\tau} \, S^E(\tau, k) j_\ell(k \chi), \\
+		\Delta^L_\ell(k) & = \int_{\tau_i}^{\tau_0} \diff{\tau} \, S^L(\tau, k) j_\ell(k \chi)
+	\end{align}
+	\label{eq:los}%
+\end{subequations}
+are evaluated from the initial time $\tau_i$ to today's time $\tau_0$,
+which requires interpolating the sources \eqref{eq:sources} in $\tau$ and $k$.
+In turn, these are used to compute (unlensed) angular spectra%
 \begin{equation}
-    \Delta^A_\ell(k) = \int_{\tau_i}^{\tau_0} \diff{\tau} \, S^A(\tau, k) j_\ell(k \chi)
-    \label{eq:los}
-\end{equation}
-are evaluated for a given source $S^A(\tau, k)$,
-which must be interpolated in $\tau$ and $k$.
-In turn, this is used to compute angular spectra%
-\begin{equation}
-    C_\ell^{AB} \propto \int_\kmin^\kmax \diff{k} \, k^2 P_0(k) \Delta^A_\ell(k) \Delta^B_\ell(k) \quad \text{(up to an $\ell$-scaling)}.
+    C_\ell^{AB} = \frac{2}{\pi} \int_\kmin^\kmax \diff{k} \, k^2 P_0(k) \Delta^A_\ell(k) \Delta^B_\ell(k),
     \label{eq:spectra}
 \end{equation}
+where $A, B \in \{T, E, L\}$ and $P_0(k) = 2 \pi^2 A_s k^{-3} (k/k_p)^{n_s-1}$ is the primordial power spectrum.
 
 Most $S(\tau, k)$ are smooth in $k$.
 But the spherical Bessel function $j_\ell(k\chi)$ makes $\Delta_\ell(k)$ oscillate rapidly in $k$,
@@ -175,7 +185,7 @@ This holds particularly in curved universes, which need hyperspherical Bessel fu
 	\end{subfigure}
 	\hfill
 	\begin{subfigure}{0.24\textwidth}
-		\includegraphics[width=\textwidth]{figures/SL.pdf}
+		\includegraphics[width=\textwidth]{figures/SW.pdf}
 		\subcaption{Lensing}
 	\end{subfigure}
 	\caption{%
