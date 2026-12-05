@@ -98,14 +98,14 @@ and reconstruction of the dark energy equation of state \citep{lodhaExtendedDark
 Traditional \EB{} codes such as CAMB and CLASS use approximation schemes to switch between different equations at different $\tau$, $k$ and $\ell$,
 particularly in the perturbations \citep[notably Figure 10]{blasCosmicLinearAnisotropy2011b}.
 This is faster, but complicates both the physics and numerics.
-Moreover, it breaks smoothness by introducing kinks at the switches.
+Moreover, it can break smoothness by introducing kinks at the switches.
 Cubic splines are good for interpolating such functions because kinks affect their piecewise polynomials only locally.
 Chebyshev interpolation instead uses global polynomials, and a non-smooth feature at one point can slow convergence over the entire domain.
 
 Recently, approximation-free \EB{} codes such as SymBoltz \citep{sletmoenSymBoltzjlSymbolicnumericApproximationfree2026a}, DISCO-EB \citep{hahnDISCODJDifferentiableEinsteinBoltzmann2024} and PyCosmo \citep{refregierPyCosmoIntegratedCosmological2018} have emerged.
 They integrate the same background and perturbation equations at all times without switching to obtain fully smooth solutions, but spend more effort per point.
-In this paper, we show that approximation-free codes can leverage this smoothness with the rapid convergence of Chebyshev interpolation for performance and precision.
-We implement this feature in SymBoltz\footnote{\url{https://hersle.github.io/SymBoltz.jl}}.
+Motivated by the global smoothness of approximation-free codes and the properties of Chebyshev polynomials for fully smooth functions,
+we implement Chebyshev interpolation in SymBoltz\footnote{\url{https://hersle.github.io/SymBoltz.jl}}.
 
 \section{Computations in \EB{} codes}
 \label{sec:sources}
@@ -617,8 +617,8 @@ we reached significantly lower interpolation error than traditional cubic spline
 
 The rapid convergence of Chebyshev interpolation for smooth functions forms a synergy with approximation-free \EB{} codes.
 In contrast, approximation-based codes switch equations in $\tau$, $k$ and $\ell$ to solve each point faster,
-but complicate the physics and numerics and break smoothness.
-In other words, Chebyshev interpolation provides approximation-free codes a unique way to win back performance and precision.
+but complicate the physics and numerics and can break smoothness.
+In other words, Chebyshev interpolation provides approximation-free codes a natural way to win back performance and precision.
 
 Standard Chebyshev interpolation in $\ell$ requires line-of-sight integrals and spherical Bessel functions generalized to non-integer $\ell$,
 but we showed how to avoid this by rounding Chebyshev nodes to their nearest integer.
