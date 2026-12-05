@@ -77,7 +77,7 @@ Codes have default settings tuned to balance performance and precision,
 but they slow down significantly with finer precision parameters that sample more points.
 In the literature,
 interpolation in parameter space with polynomials or neural network \enquote{emulators} has received much attention
-\citep[e.g.][]{fendtPicoParametersImpatient2007,albersCosmicNetPhysicsdrivenImplementation2019a,manciniCOSMOPOWEREmulatingCosmological2022,boniciCapsejlEfficientAutodifferentiable2024a},
+\citep[e.g.][]{fendtPicoParametersImpatient2007,albersCosmicNetPhysicsdrivenImplementation2019a,aricoAcceleratingLargeScaleStructure2021,manciniCOSMOPOWEREmulatingCosmological2022,boniciCapsejlEfficientAutodifferentiable2024a,boniciEffortFastDifferentiable2025,reevesPyBirdJAXAcceleratedInference2025},
 while comparatively little attention has been paid to interpolation in the independent variables.
 
 Since the pioneering COSMICS code \citep{maCosmologicalPerturbationTheory1995},
@@ -91,6 +91,9 @@ It is also simple to implement with the barycentric formula \citep{berrutBarycen
 and unlike equispaced polynomial interpolation it is stable \citep{trefethenSixMythsPolynomial}.
 However, the remarkably fast convergence depends on the function being smooth,
 as is often true in physics.
+In cosmology, Chebyshev expansions have been used for example in emulators \citep{boniciCapsejlEfficientAutodifferentiable2024a},
+computation of angular spectra \citep{chiarenzaBLASTLimberAngular2024a,chiarenzaBlastjlDifferentiableNonLimber2026,wenImpactMeasurabilityLinear2026}
+and reconstruction of the dark energy equation of state \citep{lodhaExtendedDarkEnergy2025}.
 
 Traditional \EB{} codes such as CAMB and CLASS use approximation schemes to switch between different equations at different $\tau$, $k$ and $\ell$,
 particularly in the perturbations \citep[notably Figure 10]{blasCosmicLinearAnisotropy2011b}.
@@ -637,7 +640,7 @@ Our scope here was to study convergence only of interpolation,
 while fixing other precision parameters.
 Of course, lower precision of line-of-sight quadrature, the Limber approximation and other methods may overshadow the high precision of Chebyshev interpolation.
 Convergence with respect to \emph{all} precision parameters calls for more research into high-precision methods,
-such as better line-of-sight integration and beyond-Limber methods \citep[e.g.][]{schonebergTraditionalLineofSightApproach2018,fangLimberEfficientComputation2020,chiarenzaBLASTLimberAngular2024a,reischkePylevinEfficientNumerical2025}.
+such as better line-of-sight integration and beyond-Limber methods \citep[e.g.][]{schonebergTraditionalLineofSightApproach2018,fangLimberEfficientComputation2020,chiarenzaBLASTLimberAngular2024a,chiarenzaBlastjlDifferentiableNonLimber2026,reischkePylevinEfficientNumerical2025}.
 
 We believe Chebyshev interpolation is a step forward for simpler \EB{} codes
 with numerical algorithms that make better use of the physical properties of the equations,
