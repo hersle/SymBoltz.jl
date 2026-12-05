@@ -278,7 +278,9 @@ It is not necessary, but is useful for error analysis and described in \cref{sec
 
 In contrast, piecewise interpolation methods join several low-order polynomials and converge more slowly.
 Cubic splines are popular for smooth data and interpolate with an error that falls as $n^{-4}$.
-They can struggle near the ends, where splines assume boundary conditions that need not match the data.
+Care should be taken in selecting the type of boundary conditions for cubic splines:
+\enquote{natural} boundary conditions assume zero second derivatives at the ends and are only accurate to second order there,
+but we instead fit a cubic through the four outermost points to preserve fourth order accuracy.
 In return, splines have better stability on arbitrary $x$-grids and respond locally to changes in the data.
 Splines are also faster to evaluate,
 but this is irrelevant when the cost of evaluating $f(x)$ dominates.
@@ -392,9 +394,6 @@ Chebyshev interpolation is 4 orders of magnitude more accurate than uniform cubi
 where they are most important to capture.
 For the matter and lensing sources,
 Chebyshev interpolation is also more accurate and distributes the error uniformly over $k$.
-Note that cubic splines struggle particularly at the boundaries of the interpolation interval.
-This is because their natural boundary conditions assume that second derivatives are zero there,
-which disagrees with the underlying function.
 
 \Cref{fig:heaterrs} also shows cubic splines interpolated on the Chebyshev grid \eqref{eq:chebnodes}.
 This only gives a lower error near the boundaries,
