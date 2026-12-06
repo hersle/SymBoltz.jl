@@ -373,7 +373,7 @@ as they are smoother and more similar in magnitude over $k$ than $S(\tau, k)$.
 	\caption{%
 		\label{fig:rec}
 		Temperature source in \cref{fig:sourceT} at recombination interpolated with \subref{fig:recequi} equispaced polynomials, \subref{fig:reccheb} Chebyshev polynomials and \subref{fig:reccubic} equispaced cubic splines.
-		The interpolated values are compared to explicit solutions for 500 perturbation $k$-modes.
+		The interpolated values are compared to explicit solutions for 500 perturbation $k$-modes (black line, no interpolation), and the lower panels show the absolute error.
 	}
 \end{figure*}
 
@@ -391,9 +391,9 @@ This is the fast convergence \eqref{eq:convergence} of Chebyshev interpolation f
 	\includegraphics[width=\textwidth]{figures/heaterr.pdf}
 	\caption{%
 		\label{fig:heaterrs}
-		Interpolation error of temperature, polarization, matter and lensing source functions in \cref{fig:sources} (left to right)
+		Absolute interpolation error of temperature, polarization, matter and lensing source functions in \cref{fig:sources} (left to right)
 		interpolated in $k$ from 100 points using Chebyshev polynomials, equispaced cubic splines, cubic splines on a Chebyshev grid and cubic splines on a CLASS-like grid (top to bottom).
-		As in \cref{fig:rec}, the error is computed relative to 500 explicitly solved perturbation $k$-modes.
+		The error is computed by comparing the interpolated sources to 500 explicitly solved perturbation $k$-modes uniformly spaced in $k$ at the adaptive time steps taken by the dense background solution.
 	}
 \end{figure*}
 
@@ -418,13 +418,14 @@ Meanwhile, Chebyshev interpolation gives low average error throughout the domain
 	\includegraphics[width=\textwidth]{figures/conv.pdf}
 	\caption{
 		\label{fig:convergence}
-		Root-mean-square of the interpolation error over $(\tau, k)$
-		using $k$-interpolation with Chebyshev polynomials, uniform cubic splines, cubic splines with Chebyshev points and cubic splines with CLASS-like $k$-sampling (as in \cref{fig:heaterrs})
-		as the number of samples increases.
+		$L^2$-norm $\big( \int \diff{\ln a} \int \diff{k} \, \lvert \Delta S \rvert^2 \big)^{1/2}$ of the absolute interpolation error $\Delta S$ of the sources in \cref{fig:heaterrs},
+		using $k$-interpolation with Chebyshev polynomials, uniform cubic splines, cubic splines with Chebyshev points and cubic splines with CLASS-like $k$-sampling,
+		as the number of $k$-samples increases.
+		The error integral is computed with the trapezoid rule over the background solver's time steps and 500 explicitly solved perturbation $k$-modes (no interpolation) uniformly spaced in $k \in [1, 2500]\,H_0/c$.
 	}
 \end{figure*}
 
-\Cref{fig:convergence} compresses the error over $(\tau, k)$ to one root-mean-square number,
+\Cref{fig:convergence} compresses the error over $(\tau, k)$ to one number with the $L_2$-norm
 and shows its convergence with more samples.
 The ranking of the methods depends on the source, and also crosses over with $N$.
 By this metric, Chebyshev interpolation achieves the lowest error for every source and $N \gtrsim 48$.
