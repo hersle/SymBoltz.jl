@@ -276,7 +276,7 @@ Despite suspicious divisions by $x-x_i$, it is stable in floating point arithmet
 and needs only a simple exception to return $f_i$ if $x = x_i$ exactly \citep{highamNumericalStabilityBarycentric2004}.
 In contrast, evaluating the Lagrange form \eqref{eq:interppoly} directly uses $O(n^2)$ operations per $x$.
 
-Our implementation creates a \texttt{ChebyshevInterpolator} from an interval $[a, b]$ and polynomial degree $n$,
+Our implementation creates a \texttt{ChebyshevInterpolator} from an interval $[a, b]$ and polynomial degree $n$ (with $N=n+1$ nodes),
 computes and transforms the nodes \eqref{eq:chebnodes} to $[a, b]$,
 and then evaluates the barycentric formula \eqref{eq:bary} with weights \eqref{eq:chebweights} and any function values $f(x_i)$.
 
@@ -528,10 +528,10 @@ and errors if the requested order is so high that multiple nodes round to the sa
 		\label{fig:cmb}
 		CMB temperature, polarization and lensing spectra interpolated in $\ell$ with cubic spline versus Chebyshev polynomials.
 		We interpolate $\ell^5 C_\ell$ as a function of $\ell$, which made all methods perform best.
-		Cubic splines use 8, 9 and 55 samples on $\ell \in [2, 10]$, $[10, 100]$ and $[100, 3000]$, respectively.
-		Standard Chebyshev interpolation fits a single 69th order polynomial through the Chebyshev nodes on $\ell \in [2, 3000]$.
-		The piecewise variant joins a 5th order polynomial on $\ell \in [2, 10]$ with a 64th order polynomial on $\ell \in [10, 3000]$.
-		The integer-rounded variant instead runs the degree-69 polynomial through the integers that are closest to the standard Chebyshev nodes.
+		Cubic splines use 8, 9 and 55 points on $\ell \in [2, 10]$, $[10, 100]$ and $[100, 3000]$, respectively.
+		Standard Chebyshev interpolation fits a single polynomial through 70 Chebyshev nodes on $\ell \in [2, 3000]$.
+		The piecewise variant joins a 6-point polynomial on $\ell \in [2, 10]$ with a 64-point polynomial on $\ell \in [11, 3000]$.
+		The integer-rounded variant instead runs the polynomial through the integers that are closest to the standard Chebyshev nodes.
 		Every interpolated spectrum is compared to explicit line-of-sight integration for 359 $\ell$-values.
 	}
 \end{figure*}
