@@ -274,7 +274,7 @@ but for the Chebyshev nodes \eqref{eq:chebnodes} one can instead just use the ex
 Barycentric interpolation is robust and uses only $O(n)$ operations per $x$.
 Despite suspicious divisions by $x-x_i$, it is stable in floating point arithmetic even as $x \rightarrow x_i$,
 and needs only a simple exception to return $f_i$ if $x = x_i$ exactly \citep{highamNumericalStabilityBarycentric2004}.
-In contrast, the Lagrange form \eqref{eq:interppoly} is unstable and uses $O(n^2)$ operations per $x$.
+In contrast, evaluating the Lagrange form \eqref{eq:interppoly} directly uses $O(n^2)$ operations per $x$.
 
 Our implementation creates a \texttt{ChebyshevInterpolator} from an interval $[a, b]$ and polynomial degree $n$,
 computes and transforms the nodes \eqref{eq:chebnodes} to $[a, b]$,
@@ -630,7 +630,7 @@ For example, we saw that the Limber approximation slowed convergence of Chebyshe
 but restored it by interpolating piecewise for $\ell < \ell_\text{Limber}$ and $\ell \geq \ell_\text{Limber}$.
 The same strategy could be used for approximations in $k$-space,
 but is not straightforward when the switching criterion varies with both $\tau$ and $k$.
-Cubic splines are safer with approximations because their error decays faster around local non-smooth features,
+Cubic splines are safer with approximations because they confine the influence of local non-smooth features,
 but converge more slowly.
 
 Interpolation is only one of many computational methods in \EB{} codes.
@@ -769,8 +769,8 @@ It can be computed with only $O(n \log n)$ operations.
 This special property makes Chebyshev interpolation particularly attractive.
 
 Once $c_m$ are known, the interpolating series \eqref{eq:interpolation} is easily evaluated for any $x$ with $O(n)$ operations.
-Forward iteration through the recurrence \eqref{eq:recurrence} may be most natural, but this is unstable for $\lvert x \rvert \rightarrow 1$.
-A stable way is to iterate backwards with the \cite{clenshawNoteSummationChebyshev1955} algorithm with an intermediate variable $b_m(x)$:%
+Forward iteration through the recurrence \eqref{eq:recurrence} may be most natural, but can be less accurate for $\lvert x \rvert \rightarrow 1$.
+A standard stable way is to iterate backwards with the \cite{clenshawNoteSummationChebyshev1955} algorithm with an intermediate variable $b_m(x)$:%
 \begin{subequations}
 \begin{align}
 	b_{n+1}(x) &= b_{n+2}(x) = 0, \\
@@ -783,7 +783,7 @@ Interpolating with the series \eqref{eq:interpolation} is equivalent to the bary
 with the Chebyshev points \eqref{eq:chebnodes2} and weights \eqref{eq:chebweights2} of the second kind,
 as the polynomial is of the same order and goes through the same points.
 The DCT \eqref{eq:coeffsdiscrete} converts the function values $f(x_i)$ of the barycentric approach to the coefficients $c_m$ of the series approach.
-While the barycentric approach is simpler, faster and more flexible,
+While the barycentric approach is simpler and more flexible (it also works for non-Chebyshev nodes),
 the advantage of the series is that the coefficients
 provide a useful diagnostic for the maximum interpolation error \citep[Chapter 4]{trefethenApproximationTheoryApproximation2019}:
 \begin{equation}
