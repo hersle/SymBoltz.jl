@@ -531,7 +531,8 @@ and errors if the requested order is so high that multiple nodes round to the sa
 		Standard Chebyshev interpolation fits a single polynomial through 70 Chebyshev nodes on $\ell \in [2, 3000]$.
 		The piecewise variant joins a 6-point polynomial on $\ell \in [2, 10]$ with a 64-point polynomial on $\ell \in [11, 3000]$.
 		The integer-rounded variant instead runs the polynomial through the integers that are closest to the standard Chebyshev nodes.
-		Every interpolated spectrum is compared to explicit line-of-sight integration for 359 $\ell$-values.
+		Every interpolated spectrum is compared to explicit line-of-sight integration for 359 $\ell$-values,
+		using every $\ell$ up to 50, then every 5th up to 200 and every 10th up to 3000.
 	}
 \end{figure*}
 
