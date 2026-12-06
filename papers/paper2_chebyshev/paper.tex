@@ -531,7 +531,6 @@ and errors if the requested order is so high that multiple nodes round to the sa
 	\caption{%
 		\label{fig:cmb}
 		CMB temperature, polarization and lensing spectra interpolated in $\ell$ with cubic spline versus Chebyshev polynomials.
-		We interpolate $\ell^5 C_\ell$ as a function of $\ell$, which made all methods perform best.
 		Cubic splines use 8, 9 and 55 points on $\ell \in [2, 10]$, $[10, 100]$ and $[100, 3000]$, respectively.
 		Standard Chebyshev interpolation fits a single polynomial through 70 Chebyshev nodes on $\ell \in [2, 3000]$.
 		The piecewise variant joins a 6-point polynomial on $\ell \in [2, 10]$ with a 64-point polynomial on $\ell \in [11, 3000]$.
@@ -543,7 +542,11 @@ and errors if the requested order is so high that multiple nodes round to the sa
 
 \Cref{fig:cmb} compares $\ell$-interpolation performance of cubic splines versus Chebyshev polynomials.
 To fix the computational cost, we use 70 $\ell$-points with each method.
-For each method, we also require that the same $\ell$-grid interpolates all three spectra $C_\ell^\mathrm{TT}$, $C_\ell^\mathrm{EE}$ and $C_\ell^\mathrm{LL}$, so the precomputed $j_\ell(x)$ is common.
+For each method, we require that the same $\ell$-grid interpolates all three spectra $C_\ell^\mathrm{TT}$, $C_\ell^\mathrm{EE}$ and $C_\ell^\mathrm{LL}$, so the precomputed $j_\ell(x)$ is common.
+We also interpolate $\ell^2 (\ell+1)^2 C_\ell^\mathrm{TT}$, $\ell^2 (\ell+1)^2 C_\ell^\mathrm{EE}$ and $\ell^5 C_\ell^\mathrm{LL}$ instead of $C_\ell$ directly.
+Chebyshev interpolation is a global method that is sensitive to such $\ell$-dependent rescalings,
+and these choices make its relative error decrease with higher $\ell$ (where cosmic variance is lower).
+Cubic splines are less sensitive to this because they are local.
 
 For $C_\ell^\mathrm{TT}$ and $C_\ell^\mathrm{EE}$, Chebyshev interpolation converges to 3--4 orders of magnitude smaller error for $\ell \gtrsim 100$ than cubic splines.
 But for $C_\ell^\mathrm{LL}$, the cubic spline does better than a single Chebyshev polynomial.
