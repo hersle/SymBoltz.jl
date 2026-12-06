@@ -222,7 +222,7 @@ Thus, the points should be placed in a way that minimizes the nodal polynomial $
 
 Unintuitively, it is a bad idea to use uniformly spaced $x_i$.
 Then $\omega(x)$ decays very slowly with $n$ near the edges and is easily outrun by $M_{n+1}/(n+1)!$ as $n \rightarrow \infty$.
-This is called Runge's phenomenon and causes violent oscillations demonstrated in \cref{fig:recequi}.
+This is called Runge's phenomenon and causes violent oscillations demonstrated in \cref{fig:rec}.
 
 Two particularly excellent ways to place the points are at the Chebyshev nodes of the first or second kind
 \citep{trefethenApproximationTheoryApproximation2019}:
@@ -354,26 +354,10 @@ In all comparisons, every method interpolates the same quantity.
 
 \begin{figure*}
 	\centering
-	\begin{subfigure}{0.32\textwidth}
-		\includegraphics[width=\textwidth]{figures/recequi.pdf}
-		\subcaption{Equispaced polynomial interpolation}
-		\label{fig:recequi}
-	\end{subfigure}
-	\hfill
-	\begin{subfigure}{0.32\textwidth}
-		\includegraphics[width=\textwidth]{figures/reccheb.pdf}
-		\subcaption{Chebyshev polynomial interpolation}
-		\label{fig:reccheb}
-	\end{subfigure}
-	\hfill
-	\begin{subfigure}{0.32\textwidth}
-		\includegraphics[width=\textwidth]{figures/reccub.pdf}
-		\subcaption{Equispaced cubic spline interpolation}
-		\label{fig:reccubic}
-	\end{subfigure}
+	\includegraphics[width=\textwidth]{figures/rec.pdf}
 	\caption{%
 		\label{fig:rec}
-		Temperature source in \cref{fig:sourceT} at recombination interpolated with \subref{fig:recequi} equispaced polynomials, \subref{fig:reccheb} Chebyshev polynomials and \subref{fig:reccubic} equispaced cubic splines.
+		Temperature source in \cref{fig:sourceT} at recombination interpolated with equispaced polynomials, Chebyshev polynomials and equispaced cubic splines (left to right).
 		The interpolated values are compared to explicit solutions for 500 perturbation $k$-modes (black line, no interpolation), and the lower panels show the absolute error.
 	}
 \end{figure*}
@@ -468,7 +452,7 @@ indicating geometric convergence \eqref{eq:geometric}.
 For $m \gtrsim 75$,
 the interpolant and $\lvert c_m \rvert$ fully converge to the numerical noise floor.
 Smaller ODE solver tolerances lower the precision floor.
-This matches the convergence with 60--80 points in \cref{fig:reccheb},
+This matches the convergence with 60--80 points in \cref{fig:rec},
 and there is little gain in using more points.
 \end{itemize}
 In principle, the code could use this decay to choose $n$ adaptively.
