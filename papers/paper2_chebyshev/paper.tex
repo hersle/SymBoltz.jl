@@ -398,12 +398,15 @@ This is the fast convergence \eqref{eq:convergence} of Chebyshev interpolation f
 	}
 \end{figure*}
 
-\Cref{fig:heaterrs} generalizes the comparison to all four sources \eqref{eq:sources} and the full $(\tau, k)$-space for $N = 100$.
+\Cref{fig:heaterrs} generalizes the comparison between interpolated and explicitly solved $k$-modes to all four sources \eqref{eq:sources} and the full $(\tau, k)$-space for $N = 100$.
 For the temperature and polarization sources,
 Chebyshev interpolation is 4 orders of magnitude more accurate than uniform cubic splines in a band around recombination at $a(\tau) \approx 10^{-3}$,
-where they are most important to capture.
+where they are most important to capture for accurate CMB spectra.
+After recombination and from reionization at $a(\tau) \approx 10^{-1}$,
+no interpolation method with only 100 points captures the $k$-oscillations of the free-streaming photons,
+which have a much smaller effect on the CMB spectra (see \cref{sec:kl}).
 For the matter and lensing sources,
-Chebyshev interpolation is also more accurate and distributes the error uniformly over $k$.
+Chebyshev interpolation is also more accurate with a more uniform error and a lower maximum error over $k$.
 
 \Cref{fig:heaterrs} also shows cubic splines interpolated on the Chebyshev grid \eqref{eq:chebnodes}.
 This only gives a lower error near the boundaries,
