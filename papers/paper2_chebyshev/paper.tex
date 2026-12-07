@@ -513,6 +513,10 @@ SymBoltz implements a \texttt{ChebyshevIntegerInterpolator} with this strategy,
 and errors if the requested order is so high that multiple nodes round to the same $\ell$
 (see the inaccessible $\ell$-region in \cref{fig:kl}).
 
+Notably, CAMB improves $\ell$-interpolation by interpolating the difference between the spectrum and a spectrum from a fiducial cosmology instead of the raw spectrum \citep{howlettCMBPowerSpectrum2012}.
+Here we consider only direct interpolation of spectra,
+but one could also combine Chebyshev interpolation with the difference trick.
+
 \begin{figure*}
 	\centering
 	\includegraphics[width=\textwidth]{figures/cmb.pdf}
