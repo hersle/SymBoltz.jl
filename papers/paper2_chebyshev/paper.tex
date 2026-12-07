@@ -402,7 +402,7 @@ where $k$-modes are sampled with $25\times$ higher density for scales above the 
 This much denser sampling gives cubic splines the lowest error for $k \lesssim 200\,H_0/c$.
 The fifth row shows cubic splines with $k$-points uniformly spaced in $\log(1+k/k_0)$ with $k_0 = 1000\,H_0/c$,
 which shifts some of the error from low $k$ to high $k$ by placing more points at low $k$.
-This is the cubic spline grid we found to give the lowest error in $C_\ell^\mathrm{TT}$ in \cref{sec:kl}.
+This is the cubic spline grid we find to give the lowest error in $C_\ell^\mathrm{TT}$ in \cref{sec:kl}.
 Meanwhile, Chebyshev interpolation gives low average error in most of the domain with straightforward sampling.
 
 \begin{figure*}
@@ -469,6 +469,22 @@ For matter power spectra spanning many decades in $k$, for example,
 one may instead use Chebyshev interpolation in a transformed variable such as $\log k$
 or use piecewise interpolation over several subdomains.
 
+\begin{figure*}
+	\centering
+	\includegraphics[width=\textwidth]{figures/cmb.pdf}
+	\caption{%
+		\label{fig:cmb}
+		CMB temperature, polarization and lensing spectra interpolated in $\ell$ with cubic spline versus Chebyshev polynomials.
+		Cubic splines use 8, 9 and 55 points on $\ell \in [2, 10]$, $[10, 100]$ and $[100, 3000]$, respectively.
+		Standard Chebyshev interpolation fits a single polynomial through 70 Chebyshev nodes on $\ell \in [2, 3000]$.
+		The piecewise variant joins a 6-point polynomial on $\ell \in [2, 10]$ with a 64-point polynomial on $\ell \in [11, 3000]$.
+		The integer-rounded variant instead runs the polynomial through the integers that are closest to the standard Chebyshev nodes.
+		Every interpolated spectrum is compared to explicit line-of-sight integration for 359 $\ell$-values,
+		using every $\ell$ up to 50, then every 5th up to 200 and every 10th up to 3000.
+		The lensing spectrum uses the Limber approximation for $\ell \geq 11$ (dashed line).
+	}
+\end{figure*}
+
 \section{Interpolation in multipole}
 \label{sec:multipoles}
 
@@ -518,25 +534,9 @@ SymBoltz implements a \texttt{ChebyshevIntegerInterpolator} with this strategy,
 and errors if the requested order is so high that multiple nodes round to the same $\ell$
 (see the inaccessible $\ell$-region in \cref{fig:kl}).
 
-Notably, CAMB improves $\ell$-interpolation by interpolating the difference between the spectrum and a spectrum from a fiducial cosmology instead of the raw spectrum \citep{howlettCMBPowerSpectrum2012}.
+Notably, CAMB improves $\ell$-interpolation by interpolating the difference between the spectrum and a spectrum from a fiducial cosmology \citep{howlettCMBPowerSpectrum2012}.
 Here we consider only direct interpolation of spectra,
 but one could also combine Chebyshev interpolation with the difference trick.
-
-\begin{figure*}
-	\centering
-	\includegraphics[width=\textwidth]{figures/cmb.pdf}
-	\caption{%
-		\label{fig:cmb}
-		CMB temperature, polarization and lensing spectra interpolated in $\ell$ with cubic spline versus Chebyshev polynomials.
-		Cubic splines use 8, 9 and 55 points on $\ell \in [2, 10]$, $[10, 100]$ and $[100, 3000]$, respectively.
-		Standard Chebyshev interpolation fits a single polynomial through 70 Chebyshev nodes on $\ell \in [2, 3000]$.
-		The piecewise variant joins a 6-point polynomial on $\ell \in [2, 10]$ with a 64-point polynomial on $\ell \in [11, 3000]$.
-		The integer-rounded variant instead runs the polynomial through the integers that are closest to the standard Chebyshev nodes.
-		Every interpolated spectrum is compared to explicit line-of-sight integration for 359 $\ell$-values,
-		using every $\ell$ up to 50, then every 5th up to 200 and every 10th up to 3000.
-		The lensing spectrum uses the Limber approximation for $\ell \geq 11$ (dashed line).
-	}
-\end{figure*}
 
 \Cref{fig:cmb} compares $\ell$-interpolation performance of cubic splines versus Chebyshev polynomials.
 To fix the computational cost, we use 70 $\ell$-points with each method.
@@ -544,7 +544,7 @@ For each method, we require that the same $\ell$-grid interpolates all three spe
 We also interpolate $\ell^2 (\ell+1)^2 C_\ell^\mathrm{TT}$, $\ell^2 (\ell+1)^2 C_\ell^\mathrm{EE}$ and $\ell^5 C_\ell^\mathrm{LL}$ instead of $C_\ell$ directly.
 Chebyshev interpolation is a global method that is sensitive to such $\ell$-dependent rescalings,
 and these choices make its relative error decrease with higher $\ell$ (where cosmic variance is lower).
-Cubic splines are less sensitive to this because they are local.
+Cubic splines are local and less sensitive to this.
 
 For $C_\ell^\mathrm{TT}$ and $C_\ell^\mathrm{EE}$, Chebyshev interpolation converges to 3--4 orders of magnitude smaller error for $\ell \gtrsim 100$ than cubic splines.
 But for $C_\ell^\mathrm{LL}$, the cubic spline does better than a single Chebyshev polynomial at most $\ell$.
@@ -553,7 +553,7 @@ which slows convergence of a single global polynomial.
 The cubic spline confines this error locally,
 so high $\ell$ is unaffected by the jump.
 To fix this, we make a piecewise Chebyshev interpolant with two independent polynomials for $\ell \in [2, 10]$ and $\ell \in [11, 3000]$ (Limber approximation off/on).
-This lowers the Chebyshev interpolation error to the level of cubic splines or below.
+This lowers the Chebyshev interpolation error to the level of cubic splines.
 
 Chebyshev interpolation is also simpler.
 Fixing the computational cost to exactly 70 $\ell$-points,
@@ -603,14 +603,14 @@ we always used Chebyshev $k$-interpolation of the source functions $S(\tau, k)$ 
 the CMB temperature spectrum $C_\ell^\mathrm{TT}$ interpolated with cubic splines in both $k$ and $\ell$,
 versus Chebyshev interpolation in both $k$ and $\ell$.
 Here we interpolate the spectra over $2 \leq \ell \leq 2500$,
-but compute the root-mean-square relative error only for $50 \leq \ell \leq 2500$,
-as this is where $C_\ell$ is smoothest and the difference between the two methods is most distinct in \cref{fig:cmb}.
+but compute the root-mean-square relative error only for $50 \leq \ell \leq 2500$.
+This is where $C_\ell$ is smoothest, the difference in \cref{fig:cmb} between the two methods is most distinct,
+and where \cref{sec:refconv} shows that the reference spectrum is converged to around the $10^{-5}$-level.
 Most of the observational constraining power also lies at high $\ell$, as cosmic variance dominates low $\ell$.
 Chebyshev interpolation reaches the $10^{-4}$-level with around 50 points in both $k$ and $\ell$
 and the $10^{-5}$-level with 100 $k$-points and 60 $\ell$-points.
 Cubic splines need around 140 points in both $k$ and $\ell$ to reach the $10^{-4}$-level with the nonuniform $k$-grid
 and only approach it at 200 points with uniform sampling.
-\Cref{sec:refconv} shows that the interpolation of the reference $\bar{C}_\ell^\mathrm{TT}$ spectrum is converged to around the $10^{-5}$-level.
 
 \Cref{tab:benchmark} summarizes and benchmarks the evaluations with Chebyshev interpolation versus cubic splines for three target precision levels $10^{-3}$, $10^{-4}$ and $10^{-5}$.
 The timings show that Chebyshev interpolation is $1.7\times$--$2.4\times$ faster
@@ -686,7 +686,7 @@ but converge more slowly.
 Interpolation is only one of many computational methods in \EB{} codes.
 Our scope here was to study convergence only of interpolation,
 while fixing other precision parameters.
-Of course, the precise improvement found here depends on both cosmological and precision parameters,
+Of course, the exact improvement factor found here depends on both cosmological and precision parameters,
 and lower precision of line-of-sight quadrature, the Limber approximation and other methods may overshadow the high precision of Chebyshev interpolation.
 Convergence with respect to \emph{all} precision parameters calls for more research into high-precision methods,
 such as better line-of-sight integration and beyond-Limber methods \citep[e.g.][]{schonebergTraditionalLineofSightApproach2018,fangLimberEfficientComputation2020,chiarenzaBLASTLimberAngular2024a,chiarenzaBlastjlDifferentiableNonLimber2026,reischkePylevinEfficientNumerical2025}.
@@ -860,7 +860,7 @@ as the settings prioritize precision at higher $\ell$ where most of the observat
 For $\ell \geq 50$, doubling the number of Chebyshev $k$-interpolation points changes it by at most $10^{-5}$ at $\ell \lesssim 200$ and by about $10^{-6}$ or less at higher $\ell$.
 Refinements in other precision parameters change it by around $10^{-5}$--$10^{-4}$ or less at $\ell \geq 50$,
 but they are shared by the reference and interpolated spectra and thus largely cancel in the interpolation error.
-In other words, \cref{fig:kl} measures \emph{interpolation} error down to a floor around $10^{-5}$ and not the total physical accuracy.
+In other words, \cref{fig:kl} measures \emph{interpolation} error down to a floor around $10^{-5}$.
 
 \begin{table}[h]
 	\caption{%
