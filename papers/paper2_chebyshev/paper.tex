@@ -377,7 +377,7 @@ This is the fast convergence \eqref{eq:convergence} of Chebyshev interpolation f
 	\caption{%
 		\label{fig:heaterrs}
 		Absolute interpolation error of temperature, polarization, matter and lensing source functions in \cref{fig:sources} (left to right)
-		interpolated in $k$ from 100 points using Chebyshev polynomials, equispaced cubic splines, cubic splines on a Chebyshev grid and cubic splines on a CLASS-like grid (top to bottom).
+		interpolated in $k$ from 100 points using Chebyshev polynomials, equispaced cubic splines, cubic splines on a Chebyshev grid, cubic splines on a CLASS-like grid and cubic splines on a grid uniform in $\log(1+k/k_0)$ (top to bottom).
 		The error is computed by comparing the interpolated sources to 500 explicitly solved perturbation $k$-modes uniformly spaced in $k$ at the adaptive time steps taken by the dense background solution.
 	}
 \end{figure*}
@@ -395,11 +395,14 @@ Chebyshev interpolation is also more accurate with a more uniform error and a lo
 \Cref{fig:heaterrs} also shows cubic splines interpolated on the Chebyshev grid \eqref{eq:chebnodes}.
 This only gives a lower error near the boundaries,
 confirming that the advantage of Chebyshev interpolation over uniform cubic splines is not merely due to its sample locations.
-In addition, the fourth row shows cubic splines with a non-uniform $k$-grid using CLASS' default strategy,
+The fourth row shows cubic splines with a non-uniform $k$-grid using CLASS' default sampling density,
 where $k$-modes are sampled with $25\times$ higher density for scales above the sound horizon at recombination than below it.%
 \footnote{Using \texttt{k\_step\_sub=0.05} and \texttt{k\_step\_super=0.002} in CLASS v3.3.4, but downsampling the grid from around 500 to 100 $k$-points.}
 This much denser sampling gives cubic splines the lowest error for $k \lesssim 200\,H_0/c$.
-Meanwhile, Chebyshev interpolation gives low average error throughout the domain with straightforward sampling.
+The fifth row shows cubic splines with $k$-points uniformly spaced in $\log(1+k/k_0)$ with $k_0 = 1000\,H_0/c$,
+which shifts some of the error from low $k$ to high $k$ by placing more points at low $k$.
+This is the cubic spline grid we found to give the lowest error in $C_\ell^\mathrm{TT}$ in \cref{sec:kl}.
+Meanwhile, Chebyshev interpolation gives low average error in most of the domain with straightforward sampling.
 
 \begin{figure*}
 	\centering
@@ -407,7 +410,7 @@ Meanwhile, Chebyshev interpolation gives low average error throughout the domain
 	\caption{
 		\label{fig:convergence}
 		$L^2$-norm $\big( \int \diff{\ln a} \int \diff{k} \, \lvert \Delta S \rvert^2 \big)^{1/2}$ of the absolute interpolation error $\Delta S$ of the sources in \cref{fig:heaterrs},
-		using $k$-interpolation with Chebyshev polynomials, uniform cubic splines, cubic splines with Chebyshev points and cubic splines with CLASS-like $k$-sampling,
+		using $k$-interpolation with Chebyshev polynomials, uniform cubic splines, cubic splines with Chebyshev points, cubic splines with CLASS-like $k$-sampling and cubic splines with uniform sampling of $\log(1+k/k_0)$,
 		as the number of $k$-samples increases.
 		The error integral is computed with the trapezoid rule over the background solver's time steps and 500 explicitly solved perturbation $k$-modes (no interpolation) uniformly spaced in $k \in [1, 2500]\,H_0/c$.
 	}
@@ -416,8 +419,8 @@ Meanwhile, Chebyshev interpolation gives low average error throughout the domain
 \Cref{fig:convergence} compresses the error over $(\tau, k)$ to one number with the $L_2$-norm
 and shows its convergence with more samples.
 The ranking of the methods depends on the source, and also crosses over with $N$.
-By this metric, Chebyshev interpolation achieves the lowest error for every source and $N \gtrsim 48$.
-This further supports that it is a better overall interpolation method when measured over the entire $k$-domain.
+By this error metric, Chebyshev interpolation achieves the lowest error for every source and $N \gtrsim 64$
+and, unlike splines, does not require tuning of the $k$-grid sampling.
 
 \begin{figure*}
 	\centering
