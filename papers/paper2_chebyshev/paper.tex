@@ -763,8 +763,8 @@ It can be computed with only $O(n \log n)$ operations.
 This special property makes Chebyshev interpolation particularly attractive.
 
 Once $c_m$ are known, the interpolating series \eqref{eq:interpolation} is easily evaluated for any $x$ with $O(n)$ operations.
-Forward iteration through the recurrence \eqref{eq:recurrence} may be most natural, but can be less accurate for $\lvert x \rvert \rightarrow 1$.
-A standard stable way is to iterate backwards with the \cite{clenshawNoteSummationChebyshev1955} algorithm with an intermediate variable $b_m(x)$:%
+Forward iteration through the recurrence \eqref{eq:recurrence} can be less accurate for $\lvert x \rvert \rightarrow 1$.
+Backwards iteration with the \cite{clenshawNoteSummationChebyshev1955} algorithm with an intermediate variable $b_m(x)$ provides a standard and stable way:%
 \begin{subequations}
 \begin{align}
 	b_{n+1}(x) &= b_{n+2}(x) = 0, \\
