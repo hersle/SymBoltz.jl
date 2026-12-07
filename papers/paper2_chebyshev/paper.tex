@@ -795,4 +795,48 @@ In addition,
 we computed the coefficients \eqref{eq:coeffsdiscrete} from the function values at the nodes
 as an additional way to inspect the interpolation convergence in \cref{fig:coeffs}.
 
+\section{Numerical reference setup}
+\label{sec:refconv}
+
+\Cref{tab:setup} lists the numerical precision parameters used to compute the reference $\bar{C}_\ell^\mathrm{TT}$ in \cref{fig:kl}.
+\Cref{fig:refconv} shows how the reference spectrum changes when each precision parameter is refined one at a time.
+For $\ell < 50$, the refinements change it by $10^{-3}$--$10^{-2}$,
+as the settings prioritize precision at higher $\ell$ where most of the observational constraining power lies.
+For $\ell \geq 50$, doubling the number of Chebyshev $k$-interpolation points changes it by at most $10^{-5}$ at $\ell \lesssim 200$ and by about $10^{-6}$ or less at higher $\ell$.
+Refinements in other precision parameters change it by around $10^{-5}$--$10^{-4}$ or less at $\ell \geq 50$,
+but they are shared by the reference and interpolated spectra and thus largely cancel in the interpolation error.
+In other words, \cref{fig:kl} measures \emph{interpolation} error down to a floor around $10^{-5}$ and not the total physical accuracy.
+
+\begin{table}[h]
+	\caption{%
+		\label{tab:setup}
+		Numerical precision parameters for \cref{fig:kl}.
+	}
+	\centering
+	\begin{tabular}{@{}lp{0.6\columnwidth}@{}}
+		\toprule
+		$\Lambda$CDM model & $h = 0.674$, $\Omega_{c0} h^2 = 0.12$, $\Omega_{b0} h^2 = 0.0224$, $A_s = 2.1 \times 10^{-9}$, $n_s = 0.965$, $\sum m_\nu = 0.06\,\mathrm{eV}$, $\Omega_{k0} = 0$, $\ellmax = 10$ \\
+		ODE tolerance & background $10^{-7}$, perturbations $10^{-5}$ \\
+		$k$-range & $[0.01, 2000]\,H_0/c$ \\
+		Chebyshev $k$-points & 1024 \\
+		$\ell$-range & $[2, 2500]$ \\
+		Line-of-sight $\tau$-points & 600 \\
+		$k$-quadrature spacing & $\pi/2\tau_0$ \\
+		$x$-spacing in $j_\ell(x)$ & $2\pi/15$ \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\newpage
+
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=\columnwidth]{figures/refconv.pdf}
+	\caption{%
+		\label{fig:refconv}
+		Relative change in the reference $\bar{C}_\ell^\mathrm{TT}$ spectrum in \cref{fig:kl} when each precision parameter is refined one at a time from the reference settings in \cref{tab:setup}.
+		As explained in the text, the shaded region $\ell < 50$ is excluded from the error measure in \cref{fig:kl}.
+	}
+\end{figure}
+
 \end{document}
