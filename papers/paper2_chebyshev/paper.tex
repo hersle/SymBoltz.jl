@@ -261,8 +261,9 @@ This involves the point-dependent interpolation weights
 	w_i = \frac{1}{\omega^\prime(x_i)} = \frac{1}{\prod_{j \neq i} (x_i - x_j)}.
 \label{eq:weights}
 \end{equation}
-They can be precomputed for a general scheme,
-but for the Chebyshev nodes \eqref{eq:chebnodes} one can instead just use the exact weights%
+They can be precomputed for a general scheme
+(to avoid overflow in the product, $x_i - x_j$ can be multiplied by $4/(b-a)$ on an interval $[a,b]$, as the common factor cancels in the quotient \eqref{eq:bary}).
+But for the Chebyshev nodes \eqref{eq:chebnodes}, one can instead just use the exact weights%
 \begin{subequations}
 \begin{align}
 	w_i^{(1)} &= (-1)^i \sin \left( \frac{(2i+1)}{2n+2} \pi \right), \label{eq:chebweights1} \\
