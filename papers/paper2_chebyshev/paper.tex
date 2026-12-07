@@ -7,6 +7,7 @@
 \usepackage{mathrsfs} % for \mathscr
 \usepackage{cleveref} % for \cref
 \usepackage{csquotes} % for \enquote
+\usepackage{booktabs} % for \toprule, \midrule, \bottomrule
 
 % remove journal name+copyright for preprint (delete for journal submission)
 \makeatletter % interpret @ in commands
@@ -577,9 +578,11 @@ but their main purpose is to train on fewer independent coefficients $a_m(p)$ in
 		\label{fig:kl}
 		Root-mean-square of the relative error $\big(\sum_\ell (C_\ell^\mathrm{TT}/\bar{C}_\ell^\mathrm{TT}-1)^2/N_\ell\big)^\frac12$ of the CMB temperature power spectrum $C_\ell^\mathrm{TT}$
 		for $50 \leq \ell \leq 2500$,
-		computed with Chebyshev interpolation in both $k$ and $\ell$ versus equispaced cubic splines in both $k$ and $\ell$ with different numbers of samples.
-		The error is relative to a reference spectrum $\bar{C}_\ell^\mathrm{TT}$ computed with Chebyshev interpolation from 1025 $k$-points and 513 $\ell$-points.
-		The middle plot uses integer-rounded Chebyshev $\ell$-interpolation and is capped at 110 Chebyshev nodes,
+		computed with Chebyshev interpolation in both $k$ and $\ell$ versus equispaced and nonuniform cubic splines in both $k$ and $\ell$ with different numbers of samples.
+		The nonuniform cubic splines use the $\log(1+k/k_0)$ $k$-grid in \cref{fig:heaterrs} and equispaced $\ell$-points,
+		which is the best configuration we found that improves the measured error in SymBoltz.
+		The error is relative to a reference spectrum $\bar{C}_\ell^\mathrm{TT}$ computed with Chebyshev interpolation from 1024 $k$-points and directly at every $\ell$ (see \cref{sec:refconv}).
+		The second plot uses integer-rounded Chebyshev $\ell$-interpolation and is capped at 110 Chebyshev nodes,
 		because a higher number would round several $\ell$-nodes to the same integer.
 	}
 \end{figure*}
@@ -590,16 +593,56 @@ we always used Chebyshev $k$-interpolation of the source functions $S(\tau, k)$ 
 \Cref{fig:kl} instead shows the combined effect:
 the CMB temperature spectrum $C_\ell^\mathrm{TT}$ interpolated with cubic splines in both $k$ and $\ell$,
 versus Chebyshev interpolation in both $k$ and $\ell$.
-Here we skip the cosmic variance-dominated $\ell \lesssim 50$ in \cref{fig:cmbTT},
-and take the root-mean-square of the relative $C_\ell$ error for the smoothest $50 \leq \ell \leq 2500$ as a function of the number of $k$-points and $\ell$-points.
-Chebyshev interpolation converges to the $10^{-4}$--$10^{-5}$-level with only 50--80 points in both $k$ and $\ell$,
-while cubic splines approach the $10^{-4}$-level around 200 points.
-This speeds up the perturbations and hence the full computation by $2.5\times$--$4\times$ for a fixed high precision level
-(e.g. 0.2 s for $50 \times 50$ points vs 0.8 s for $200 \times 200$ on our machine).
-Line-of-sight integration is sped up by a similar factor,
-but is not the main bottleneck of the computation in flat universes.
-In curved universes, hyperspherical Bessel functions are more expensive to compute,
-so the speedup of line-of-sight integration may become more visible there.
+Here we interpolate the spectra over $2 \leq \ell \leq 2500$,
+but compute the root-mean-square relative error only for $50 \leq \ell \leq 2500$,
+as this is where $C_\ell$ is smoothest and the difference between the two methods is most distinct in \cref{fig:cmb}.
+Most of the observational constraining power also lies at high $\ell$, as cosmic variance dominates low $\ell$.
+Chebyshev interpolation reaches the $10^{-4}$-level with around 50 points in both $k$ and $\ell$
+and the $10^{-5}$-level with 100 $k$-points and 60 $\ell$-points.
+Cubic splines need around 140 points in both $k$ and $\ell$ to reach the $10^{-4}$-level with the nonuniform $k$-grid
+and only approach it at 200 points with uniform sampling.
+\Cref{sec:refconv} shows that the interpolation of the reference $\bar{C}_\ell^\mathrm{TT}$ spectrum is converged to around the $10^{-5}$-level.
+
+\Cref{tab:benchmark} summarizes and benchmarks the evaluations with Chebyshev interpolation versus cubic splines for three target precision levels $10^{-3}$, $10^{-4}$ and $10^{-5}$.
+The timings show that Chebyshev interpolation is $1.7\times$--$2.4\times$ faster
+mostly due to less time spent in solving perturbation $k$-modes,
+which takes 90\% of the runtime.
+Line-of-sight integration is fast in this setup with a flat universe because it uses precomputed spherical Bessel functions,
+but the relative line-of-sight integration times show that it is also $2\times$--$4\times$ faster with Chebyshev $\ell$-interpolation.
+This could speed up the total computation in curved universes by a greater factor,
+where hyperspherical Bessel functions are computed on the fly and line-of-sight integration takes up a larger fraction of the runtime.
+The interpolation in $k$ and $\ell$ itself is part of the \enquote{other} runtime and takes up a small fraction of the total runtime.
+
+\begin{table*}
+	\caption{%
+		\label{tab:benchmark}
+		Benchmarks for computing $C_\ell^\mathrm{TT}$ with nonuniform cubic splines versus Chebyshev interpolation at three target precision levels $10^{-3}$, $10^{-4}$ and $10^{-5}$.
+		Each run uses the fewest $(k \times \ell)$-points that reach a root-mean-square relative error near the target precision, found by scanning the $(k,\ell)$ grids in \cref{fig:kl} (extended to more $k$-points when necessary).
+		The runtime is measured for solving the background, perturbations, line-of-sight integrals
+		and other work (including interpolation in $\tau$, $k$ and $\ell$ and numerical quadrature in $k$).
+		Integer-rounded Chebyshev $\ell$-interpolation gives near-identical numbers and is not tabulated separately.
+		Each timing is the median of 10 runs, and compilation and precomputation of the spherical Bessel function cache are excluded.
+		The benchmarks are from an AMD Ryzen 5 7600 CPU running Julia 1.13.4 with 12 threads.
+	}
+	\centering
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabular}{lr@{${}\times{}$}lccccccc} % split k × ℓ into two columns to align × and pad 1-digit LOS times to align them
+		\toprule
+		& \multicolumn{2}{c}{} & & \multicolumn{5}{c}{Runtime} & \\
+		\cmidrule(lr){5-9}
+		Interpolation & \multicolumn{2}{c}{$k \times \ell$ points} & RMS error & Background & Perturbations & Line-of-sight & Other & Total & Speedup \\
+		\midrule
+		Cubic spline & 80 & 85 & $9.7 \times 10^{-4}$ & 6 ms (2\,\%) & 271 ms (88\,\%) & 13 ms (4\,\%) & 17 ms (6\,\%) & 307 ms (100\,\%) & $1.0\times$ \\
+		Chebyshev & 45 & 40 & $3.2 \times 10^{-4}$ & 6 ms (3\,\%) & 160 ms (87\,\%) & \phantom{0}6 ms (3\,\%) & 11 ms (6\,\%) & 184 ms (100\,\%) & $1.7\times$ \\
+		\midrule
+		Cubic spline & 140 & 135 & $9.8 \times 10^{-5}$ & 6 ms (1\,\%) & 481 ms (90\,\%) & 23 ms (4\,\%) & 25 ms (5\,\%) & 535 ms (100\,\%) & $1.0\times$ \\
+		Chebyshev & 55 & 45 & $1.0 \times 10^{-4}$ & 6 ms (3\,\%) & 191 ms (87\,\%) & \phantom{0}8 ms (4\,\%) & 13 ms (6\,\%) & 218 ms (100\,\%) & $2.4\times$ \\
+		\midrule
+		Cubic spline & 255 & 190 & $1.1 \times 10^{-5}$ & 6 ms (1\,\%) & 855 ms (91\,\%) & 40 ms (4\,\%) & 41 ms (4\,\%) & 942 ms (100\,\%) & $1.0\times$ \\
+		Chebyshev & 100 & 60 & $1.1 \times 10^{-5}$ & 6 ms (2\,\%) & 352 ms (90\,\%) & \phantom{0}9 ms (2\,\%) & 24 ms (6\,\%) & 391 ms (100\,\%) & $2.4\times$ \\
+		\bottomrule
+	\end{tabular}
+\end{table*}
 
 \section{Conclusion}
 \label{sec:conclusion}
