@@ -463,6 +463,11 @@ In principle, the code could use this decay to choose $n$ adaptively.
 Thus, we find Chebyshev interpolation in $k$ to be a better overall method for the whole $k$-domain.
 At high precision levels, it interpolates with orders of magnitude lower error than cubic splines from fewer explicit solutions to the perturbation ODEs.
 
+Our scope here was to interpolate source functions directly in $k$.
+For matter power spectra spanning many decades in $k$, for example,
+one may instead use Chebyshev interpolation in a transformed variable such as $\log k$
+or use piecewise interpolation over several subdomains.
+
 \section{Interpolation in multipole}
 \label{sec:multipoles}
 
