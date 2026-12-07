@@ -131,27 +131,24 @@ p = plot(
 savefig(p, "papers/paper2_chebyshev/figures/conv.pdf")
 
 # Plot heatmap of errors for Chebyshev vs cubic splines
-function plot_heatmap_errors(S, τs, ks, kgrid1, kgrid2, kgrid3, kgrid4; xvar = τ, tol = 1e-7, kwargs...)
+function plot_heatmap_errors(S, τs, ks, kgrids...; xvar = τ, tol = 1e-7, kwargs...)
     Ss = sources(S, τs, ks; tol)
-    Ss1 = sources(S, τs, ks, kgrid1; tol)
-    Ss2 = sources(S, τs, ks, kgrid2; tol)
-    Ss3 = sources(S, τs, ks, kgrid3; tol)
-    Ss4 = sources(S, τs, ks, kgrid4; tol)
     title = "log10(S(interp)-S(direct)): S=$S"
-    p1 = heatmap(sol(xvar, τs), ks, transpose(max.(log10.(abs.(Ss1 .- Ss)), -300.0)); title, xlabel = xvar, kwargs...)
-    p2 = heatmap(sol(xvar, τs), ks, transpose(max.(log10.(abs.(Ss2 .- Ss)), -300.0)); title, xlabel = xvar, kwargs...)
-    p3 = heatmap(sol(xvar, τs), ks, transpose(max.(log10.(abs.(Ss3 .- Ss)), -300.0)); title, xlabel = xvar, kwargs...)
-    p4 = heatmap(sol(xvar, τs), ks, transpose(max.(log10.(abs.(Ss4 .- Ss)), -300.0)); title, xlabel = xvar, kwargs...)
-    return p1, p2, p3, p4
+    return map(kgrids) do kgrid
+        Ssi = sources(S, τs, ks, kgrid; tol)
+        heatmap(sol(xvar, τs), ks, transpose(max.(log10.(abs.(Ssi .- Ss)), -300.0)); title, xlabel = xvar, kwargs...)
+    end
 end
 kgrid_cheb = ChebyshevInterpolator(1.0, 2000.0, 100 - 1)
 kgrid_cub = CubicSplineInterpolator(lingrid(1.0, 2000.0; length = 100); bc = CubicFit())
 kgrid_cubcheb = CubicSplineInterpolator(kgrid_cheb.xs; bc = CubicFit())
 kgrid_class = CLASSCubicSplineWavenumberInterpolator(1.0, 2000.0, 100)
-pTcheb, pTcub, pTcubcheb, pTclass = plot_heatmap_errors(ST, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", yticks = 500:500:2000, clims = (-5.5,  0.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
-pEcheb, pEcub, pEcubcheb, pEclass = plot_heatmap_errors(SE, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", yticks = 500:500:2000, clims = (-9.5, -3.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
-pMcheb, pMcub, pMcubcheb, pMclass = plot_heatmap_errors(SM, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", yticks = 500:500:2000, clims = (-5.5,  0.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
-pWcheb, pWcub, pWcubcheb, pWclass = plot_heatmap_errors(SW, τs, lingrid(1, 2000; length = 500), kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class; ylabel = "k / (H₀/c)", yticks = 500:500:2000, clims = (-8.5, -2.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
+kgrid_logshift = LogShiftedCubicSplineWavenumberInterpolator(1.0, 2000.0, 100)
+kgrids = (kgrid_cheb, kgrid_cub, kgrid_cubcheb, kgrid_class, kgrid_logshift)
+pTcheb, pTcub, pTcubcheb, pTclass, pTlogshift = plot_heatmap_errors(ST, τs, lingrid(1, 2000; length = 500), kgrids...; ylabel = "k / (H₀/c)", yticks = 500:500:2000, clims = (-5.5,  0.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
+pEcheb, pEcub, pEcubcheb, pEclass, pElogshift = plot_heatmap_errors(SE, τs, lingrid(1, 2000; length = 500), kgrids...; ylabel = "k / (H₀/c)", yticks = 500:500:2000, clims = (-9.5, -3.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
+pMcheb, pMcub, pMcubcheb, pMclass, pMlogshift = plot_heatmap_errors(SM, τs, lingrid(1, 2000; length = 500), kgrids...; ylabel = "k / (H₀/c)", yticks = 500:500:2000, clims = (-5.5,  0.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
+pWcheb, pWcub, pWcubcheb, pWclass, pWlogshift = plot_heatmap_errors(SW, τs, lingrid(1, 2000; length = 500), kgrids...; ylabel = "k / (H₀/c)", yticks = 500:500:2000, clims = (-8.5, -2.5), cbar = true, xvar = log10(M.g.a), xlims = (-3.4, 0.0))
 
 # fake a colorbar strip with a gradient heatmap, since GR doesn't render colorbar=:top
 function colorbar_strip(clims; n = 512, title = "", kw...) # title as mirrored xlabel, closer to the strip
@@ -176,11 +173,15 @@ p = plot(
     plot(pEcubcheb; xlabel = nothing, xticks = nothing, yticks = nothing, ylabel = nothing, title = ""),
     plot(pMcubcheb; xlabel = nothing, xticks = nothing, yticks = nothing, ylabel = nothing, title = ""),
     plot(pWcubcheb; xlabel = nothing, xticks = nothing, ylabel = nothing, yticks = ([1000], ["cubic (Cheb.)"]), yrotation = -90, ymirror = true, ytickfontsize = 12, title = ""),
-    plot(pTclass; ylabel = "k / (H₀/c)", title = ""),
-    plot(pEclass; ylabel = nothing, yticks = nothing, title = "", bottom_margin = 5*Plots.mm),
-    plot(pMclass; ylabel = nothing, yticks = nothing, title = ""),
-    plot(pWclass; ylabel = nothing, yticks = ([1000], ["cubic (CLASS-like)"]), yrotation = -90, ymirror = true, ytickfontsize = 12, title = "");
-    colorbar = false, layout = grid(5, 4; heights = [0.02, 0.245, 0.245, 0.245, 0.245]), size = (1000, 820), margin = -0.75*Plots.mm
+    plot(pTclass; xlabel = nothing, xticks = nothing, ylabel = "k / (H₀/c)", title = ""),
+    plot(pEclass; xlabel = nothing, xticks = nothing, yticks = nothing, ylabel = nothing, title = ""),
+    plot(pMclass; xlabel = nothing, xticks = nothing, yticks = nothing, ylabel = nothing, title = ""),
+    plot(pWclass; xlabel = nothing, xticks = nothing, ylabel = nothing, yticks = ([1000], ["cubic (CLASS-like)"]), yrotation = -90, ymirror = true, ytickfontsize = 12, title = ""),
+    plot(pTlogshift; ylabel = "k / (H₀/c)", title = ""),
+    plot(pElogshift; ylabel = nothing, yticks = nothing, title = "", bottom_margin = 5*Plots.mm),
+    plot(pMlogshift; ylabel = nothing, yticks = nothing, title = ""),
+    plot(pWlogshift; ylabel = nothing, yticks = ([1000], ["cubic (log(1+k/k₀))"]), yrotation = -90, ymirror = true, ytickfontsize = 12, title = "");
+    colorbar = false, layout = grid(6, 4; heights = [0.016; fill(0.984/5, 5)]), size = (1000, 1020), margin = -0.75*Plots.mm
 )
 savefig(p, "papers/paper2_chebyshev/figures/heaterr.pdf")
 p
