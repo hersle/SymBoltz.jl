@@ -42,11 +42,10 @@
 	which converges rapidly for smooth functions and thus pairs naturally with approximation-free \EB{} codes.
 	By solving the perturbations and line-of-sight integrals at Chebyshev nodes in $k$ and $\ell$,
 	we show that Chebyshev polynomials interpolate to higher precision than traditional cubic splines from fewer explicit solutions.
-	On a set of example spectra for matter and the cosmic microwave background (CMB),
+	On a set of example source functions and cosmic microwave background (CMB) spectra,
 	we find up to four orders of magnitude lower interpolation error using the same number of points.
-	For a typical CMB temperature spectrum computed with interpolation in both $k$ and $\ell$,
-	Chebyshev polynomials converge to $10^{-4}$--$10^{-5}$ relative error with only 50--80 points per variable,
-	while cubic splines approach $10^{-4}$ error with 200 points, translating to a $2.5\times$--$4\times$ speedup.
+	For a CMB temperature spectrum at $50 \leq \ell \leq 2500$ computed with interpolation in both $k$ and $\ell$ in SymBoltz,
+	Chebyshev polynomials reach $10^{-3}$--$10^{-5}$ relative interpolation error $1.7\times$--$2.4\times$ faster than our best nonuniform cubic splines.
 	The exact improvement depends on the target function
 	and is generally more dramatic at high precision levels.
 	Standard Chebyshev $\ell$-interpolation needs line-of-sight integrals generalized to non-integer $\ell$,
@@ -653,7 +652,9 @@ The interpolation in $k$ and $\ell$ itself is part of the \enquote{other} runtim
 
 We implemented interpolation with Chebyshev polynomials with the barycentric formula in the approximation-free \EB{} code SymBoltz.
 By solving the perturbation ODEs and line-of-sight integrals at Chebyshev nodes in $k$ and $\ell$,
-we reached significantly lower interpolation error than traditional cubic splines using the same number of samples.%
+we reached significantly lower interpolation error than traditional cubic splines using the same number of samples.
+For the CMB temperature spectrum at $50 \leq \ell \leq 2500$ in SymBoltz,
+this makes the computation $1.7\times$--$2.4\times$ faster at fixed interpolation error compared to tuned nonuniform cubic spline grids.%
 \footnote{Results in this paper were generated with SymBoltz 1.7.0 and the script \url{https://github.com/hersle/SymBoltz.jl/blob/v1.7.0/scripts/chebyshev.jl}.}
 
 The rapid convergence of Chebyshev interpolation for smooth functions forms a synergy with approximation-free \EB{} codes.
@@ -679,7 +680,8 @@ but converge more slowly.
 Interpolation is only one of many computational methods in \EB{} codes.
 Our scope here was to study convergence only of interpolation,
 while fixing other precision parameters.
-Of course, lower precision of line-of-sight quadrature, the Limber approximation and other methods may overshadow the high precision of Chebyshev interpolation.
+Of course, the precise improvement found here depends on both cosmological and precision parameters,
+and lower precision of line-of-sight quadrature, the Limber approximation and other methods may overshadow the high precision of Chebyshev interpolation.
 Convergence with respect to \emph{all} precision parameters calls for more research into high-precision methods,
 such as better line-of-sight integration and beyond-Limber methods \citep[e.g.][]{schonebergTraditionalLineofSightApproach2018,fangLimberEfficientComputation2020,chiarenzaBLASTLimberAngular2024a,chiarenzaBlastjlDifferentiableNonLimber2026,reischkePylevinEfficientNumerical2025}.
 
@@ -688,7 +690,7 @@ with numerical algorithms that make better use of the physical properties of the
 instead of resorting to complicated approximation schemes.
 
 \begin{acknowledgements}
-	I thank Hans A. Winther for providing valuable feedback on drafts of this paper.
+	I thank Hans A. Winther and the anonymous peer reviewer for providing valuable feedback on drafts of this paper.
 	I thank Michael Helton for creating the Bessels.jl package,
 	which made it easy to compute spherical Bessel functions with both integer and non-integer order in this paper.
 	This research was supported by the Research Council of Norway under project number 325113.
