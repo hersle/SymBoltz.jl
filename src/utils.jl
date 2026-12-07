@@ -436,7 +436,14 @@ function asinhgrid(a, b, s; kw...)
     return x
 end
 cosgrid(a, b; step = nothing, length = nothing) = a .+ (b-a) .* (1 .- cospi.(lingrid(0.0, 0.5; step = isnothing(step) ? nothing : step/π, length)))
-chebgrid(a, b; order, endpoints = true) = [a + (b - a) * (1 - cospi(endpoints ? j / order : (2j + 1) / (2order + 2))) / 2 for j in 0:order] # ascending Chebyshev points of the 2nd kind (with endpoints) or 1st kind (without)
+function chebgrid(a, b; order, endpoints = true) # ascending Chebyshev points of the 2nd kind (with endpoints) or 1st kind (without)
+    grid = [a + (b - a) * (1 - cospi(endpoints ? j / order : (2j + 1) / (2order + 2))) / 2 for j in 0:order]
+    if endpoints
+        grid[begin] = a # exact endpoints without rounding issues
+        grid[end] = b
+    end
+    return grid
+end
 function joingrids!(grid, grids...)
     for g in grids
         append!(grid, g[2:end])
