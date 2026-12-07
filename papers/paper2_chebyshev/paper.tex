@@ -644,8 +644,6 @@ instead of resorting to complicated approximation schemes.
 	I thank Hans A. Winther for providing valuable feedback on drafts of this paper.
 	I thank Michael Helton for creating the Bessels.jl package,
 	which made it easy to compute spherical Bessel functions with both integer and non-integer order in this paper.
-	I thank Steven G. Johnson for creating the FastChebInterp.jl package,
-	which made it easy to inspect the convergence of Chebyshev coefficients in this paper.
 	This research was supported by the Research Council of Norway under project number 325113.
 \end{acknowledgements}
 
@@ -794,7 +792,7 @@ which also implies convergence of the full $p_n(x)$.
 
 SymBoltz always interpolates with the barycentric formula.
 In addition,
-we added a way to compute the DCT for the coefficients \eqref{eq:coeffsdiscrete} with the FastChebInterp.jl\footnote{\url{https://github.com/JuliaMath/FastChebInterp.jl}} package,
+we computed the coefficients \eqref{eq:coeffsdiscrete} from the function values at the nodes
 as an additional way to inspect the interpolation convergence in \cref{fig:coeffs}.
 
 \end{document}
